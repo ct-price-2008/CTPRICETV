@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TV | CT Price</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g950:#03361B;--g900:#05471F;--g700:#0A6E35;--neon:#39E26B;--font:"Inter",system-ui,Roboto,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:var(--font);overflow:hidden}
+body.playing{cursor:none}
+[hidden]{display:none!important}
+
+/* palco */
+#stage{position:fixed;inset:0}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity .8s ease}
+.slide.on{opacity:1}
+.slide .bg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(30px) brightness(.45)}
+.slide img.main,.slide video.main{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+
+/* telas em verde CT Price (aviso, relógio, clima, ocioso) */
+.brand{position:absolute;inset:0;display:flex;flex-direction:column;
+  background:radial-gradient(120% 90% at 80% 10%,#13914A 0%,var(--g700) 35%,var(--g900) 70%,var(--g950) 100%)}
+.brand .top{height:14vh;background:url(assets/ct-header.jpg) left center/cover no-repeat;flex:none}
+.brand .body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:4vh 7vw;gap:3vh}
+.brand .kicker{font-size:2.4vw;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--neon)}
+.brand .title{font-size:5vw;font-weight:800;line-height:1.08;margin:0}
+.brand .text{font-size:3.4vw;font-weight:500;line-height:1.3;white-space:pre-wrap;margin:0;max-height:52vh;overflow:hidden}
+.brand .foot{flex:none;display:flex;justify-content:space-between;align-items:center;padding:2.2vh 7vw;font-size:1.7vw;color:rgba(255,255,255,.8);border-top:1px solid rgba(255,255,255,.15)}
+
+.clock .time{font-size:16vw;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.clock .date{font-size:3.6vw;font-weight:500;text-transform:capitalize;color:rgba(255,255,255,.9)}
+
+.wx{display:grid;grid-template-columns:auto 1fr;gap:2vh 4vw;align-items:center}
+.wx .ico{font-size:13vw;line-height:1}
+.wx .now{font-size:11vw;font-weight:800;line-height:1}
+.wx .desc{font-size:3vw;font-weight:600}
+.wx .extra{font-size:2.1vw;color:rgba(255,255,255,.85)}
+.wx-days{display:grid;grid-template-columns:repeat(4,1fr);gap:2vw;margin-top:3vh}
+.wx-days div{background:rgba(255,255,255,.1);border-radius:1.4vw;padding:2vh 1.5vw;text-align:center;font-size:2vw}
+.wx-days b{display:block;font-size:2.6vw;margin:.5vh 0}
+.wx-days span{display:block;font-size:4vw;line-height:1.2}
+
+/* login */
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 80% 10%,#13914A 0%,var(--g700) 35%,var(--g900) 70%,var(--g950) 100%)}
+#login form{width:min(560px,90vw);background:#fff;color:#14202B;border-radius:18px;padding:36px 40px;display:grid;gap:16px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#login h1{margin:0;font-size:28px;color:var(--g900);text-transform:uppercase}
+#login p{margin:0;color:#5B6776}
+#login label{font-weight:700;font-size:16px}
+#login input{width:100%;font:20px var(--font);padding:14px 16px;border:1px solid #CBD3DD;border-radius:10px;margin-top:6px}
+#login input:focus{outline:3px solid var(--neon)}
+#login button{font:700 20px var(--font);padding:16px;border:0;border-radius:10px;background:var(--g900);color:#fff;cursor:pointer}
+#login button:focus{outline:4px solid var(--neon);outline-offset:2px}
+#lgMsg{color:#B42318;font-weight:700;min-height:1.2em}
+
+/* status discreto no canto */
+#status{position:fixed;right:1vw;bottom:1vh;font-size:12px;color:rgba(255,255,255,.55);background:rgba(0,0,0,.35);padding:3px 8px;border-radius:6px;z-index:10;pointer-events:none}
+#status:empty{display:none}
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <form id="formLogin">
+    <h1>TV CT Price</h1>
+    <p>Entre com o login desta TV. Ele fica salvo e só é pedido uma vez.</p>
+    <label>E-mail<input id="lgEmail" type="email" autocomplete="username" required></label>
+    <label>Senha<input id="lgSenha" type="password" autocomplete="current-password" required></label>
+    <button type="submit" id="btnEntrar">Entrar</button>
+    <div id="lgMsg"></div>
+  </form>
+</div>
+
+<div id="stage"></div>
+<div id="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script>
+(() => {
+'use strict';
+const VERSAO = 'player-1.0';
+const $ = id => document.getElementById(id);
+const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
+const S = { tv: null, config: null, prog: [], midias: {}, urls: {}, idx: 0, online: navigator.onLine };
+const LS_KEY = 'ctprice-tv-cache-v1';
+
+// ---------- util ----------
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else e.setAttribute(k, v === true ? '' : v); }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function status(t) { $('status').textContent = t || ''; }
+function lsGet(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+
+// ---------- cache de arquivos (IndexedDB) ----------
+const idb = (() => {
+  let dbp;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('ctprice-tv', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('files');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('files', mode); const req = fn(t.objectStore('files')); t.oncomplete = () => res(req && req.result); t.onerror = () => rej(t.error); }); };
+  return {
+    get: k => tx('readonly', s => s.get(k)).catch(() => null),
+    put: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => null),
+    del: k => tx('readwrite', s => s.delete(k)).catch(() => null),
+    keys: () => tx('readonly', s => s.getAllKeys()).catch(() => [])
+  };
+})();
+async function fileUrl(path) {
+  if (S.urls[path]) return S.urls[path];
+  let blob = await idb.get(path);
+  if (!blob) {
+    const { data, error } = await sb.storage.from('midias').download(path);
+    if (error || !data) return null;
+    blob = data; await idb.put(path, blob);
+  }
+  return (S.urls[path] = URL.createObjectURL(blob));
+}
+async function limparCache() {
+  const usados = new Set(Object.values(S.midias).map(m => m.arquivo_path).filter(Boolean));
+  for (const k of await idb.keys()) if (!usados.has(k)) { await idb.del(k); if (S.urls[k]) { URL.revokeObjectURL(S.urls[k]); delete S.urls[k]; } }
+}
+
+// ---------- dados ----------
+async function carregar() {
+  try {
+    const [tv, cfg, prog] = await Promise.all([
+      sb.from('tvs').select('*').eq('usuario_id', (await sb.auth.getUser()).data.user.id).maybeSingle(),
+      sb.from('config').select('*').eq('id', 1).maybeSingle(),
+      sb.from('programacao').select('*').order('prioridade', { ascending: false }).order('ordem').order('criado_em')
+    ]);
+    if (tv.error || cfg.error || prog.error) throw (tv.error || cfg.error || prog.error);
+    if (!tv.data) { status('Este login não está ligado a nenhuma TV. Cadastre-o na central.'); S.tv = null; }
+    else S.tv = tv.data;
+    S.config = cfg.data; S.prog = prog.data || [];
+    const ids = [...new Set(S.prog.map(p => p.midia_id))];
+    const mid = ids.length ? await sb.from('midias').select('*').in('id', ids) : { data: [] };
+    if (mid.error) throw mid.error;
+    S.midias = Object.fromEntries(mid.data.map(m => [m.id, m]));
+    lsSet(LS_KEY, { tv: S.tv, config: S.config, prog: S.prog, midias: S.midias, em: Date.now() });
+    // pré-carrega os arquivos para funcionar sem internet
+    for (const m of Object.values(S.midias)) if (m.arquivo_path) await fileUrl(m.arquivo_path);
+    limparCache();
+    if (S.tv) status('');
+  } catch (e) {
+    const c = lsGet(LS_KEY, null);
+    if (c && !S.prog.length) Object.assign(S, { tv: c.tv, config: c.config, prog: c.prog, midias: c.midias });
+    status('Sem conexão — exibindo a última programação salva');
+  }
+}
+let recarregarT;
+function agendarRecarga() { clearTimeout(recarregarT); recarregarT = setTimeout(carregar, 1500); }
+
+function noAr(p, now = new Date()) {
+  if (!p.ativo) return false;
+  if (new Date(p.inicio_em) > now) return false;
+  if (p.fim_em && new Date(p.fim_em) <= now) return false;
+  if (!p.dias_semana.includes(now.getDay())) return false;
+  const hm = now.toTimeString().slice(0, 5);
+  if (p.hora_inicio && hm < p.hora_inicio.slice(0, 5)) return false;
+  if (p.hora_fim && hm >= p.hora_fim.slice(0, 5)) return false;
+  const m = S.midias[p.midia_id];
+  return !!m && m.tipo !== 'noticias' && m.tipo !== 'pagina'; // notícias: aguardando a integração
+}
+function playlist() {
+  const vis = S.prog.filter(p => noAr(p));
+  const urg = vis.filter(p => p.prioridade > 0), norm = vis.filter(p => !(p.prioridade > 0));
+  if (!urg.length) return norm;
+  // urgente "fura a fila": entra entre cada item normal
+  const out = [];
+  norm.forEach((p, i) => { out.push(urg[i % urg.length]); out.push(p); });
+  return out.length ? out : urg;
+}
+
+// ---------- telas ----------
+const fmtHora = d => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const fmtDataLonga = d => d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+function brandFrame(kicker, ...content) {
+  const now = new Date();
+  return el('div', { class: 'brand' },
+    el('div', { class: 'top' }),
+    el('div', { class: 'body' }, kicker ? el('div', { class: 'kicker' }, kicker) : null, ...content),
+    el('div', { class: 'foot' }, el('span', null, 'CT Price Organização Contábil'), el('span', { 'data-clock': '1' }, fmtHora(now))));
+}
+function telaAviso(m) {
+  return brandFrame('Aviso', el('h1', { class: 'title' }, m.titulo), m.conteudo?.texto ? el('p', { class: 'text' }, m.conteudo.texto) : null);
+}
+function telaRelogio() {
+  const now = new Date();
+  return brandFrame(null, el('div', { class: 'clock' }, el('div', { class: 'time', 'data-clock': '1' }, fmtHora(now)), el('div', { class: 'date' }, fmtDataLonga(now))));
+}
+const WMO = { 0:['Céu limpo','☀️'],1:['Predomínio de sol','🌤️'],2:['Parcialmente nublado','⛅'],3:['Nublado','☁️'],45:['Neblina','🌫️'],48:['Neblina','🌫️'],
+  51:['Garoa fraca','🌦️'],53:['Garoa','🌦️'],55:['Garoa forte','🌧️'],61:['Chuva fraca','🌦️'],63:['Chuva','🌧️'],65:['Chuva forte','🌧️'],
+  80:['Pancadas de chuva','🌦️'],81:['Pancadas de chuva','🌧️'],82:['Pancadas fortes','⛈️'],95:['Trovoadas','⛈️'],96:['Trovoadas com granizo','⛈️'],99:['Trovoadas com granizo','⛈️'] };
+const wmo = c => WMO[c] || ['—', '🌡️'];
+async function clima() {
+  const c = lsGet('ctprice-tv-clima', null);
+  if (c && Date.now() - c.em < 30 * 60e3) return c.d;
+  const lat = S.config?.clima_lat ?? -20.4697, lon = S.config?.clima_lon ?? -54.6201;
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FCampo_Grande&forecast_days=4`);
+    const d = await r.json(); if (!d.current) throw 0;
+    lsSet('ctprice-tv-clima', { d, em: Date.now() }); return d;
+  } catch { return c ? c.d : null; }
+}
+async function telaClima() {
+  const d = await clima();
+  const cidade = S.config?.clima_cidade || 'Campo Grande/MS';
+  if (!d) return brandFrame('Clima · ' + cidade, el('h1', { class: 'title' }, 'Previsão indisponível no momento'));
+  const [desc, ico] = wmo(d.current.weather_code);
+  const dias = d.daily.time.map((t, i) => {
+    const dt = new Date(t + 'T12:00:00');
+    return el('div', null, i === 0 ? 'Hoje' : dt.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''),
+      el('span', null, wmo(d.daily.weather_code[i])[1]),
+      el('b', null, Math.round(d.daily.temperature_2m_max[i]) + '° / ' + Math.round(d.daily.temperature_2m_min[i]) + '°'),
+      (d.daily.precipitation_probability_max?.[i] ?? null) != null ? '💧 ' + d.daily.precipitation_probability_max[i] + '%' : '');
+  });
+  return brandFrame('Clima · ' + cidade,
+    el('div', { class: 'wx' }, el('div', { class: 'ico' }, ico),
+      el('div', null, el('div', { class: 'now' }, Math.round(d.current.temperature_2m) + '°C'), el('div', { class: 'desc' }, desc),
+        el('div', { class: 'extra' }, 'Sensação ' + Math.round(d.current.apparent_temperature) + '° · Umidade ' + d.current.relative_humidity_2m + '% · Vento ' + Math.round(d.current.wind_speed_10m) + ' km/h'))),
+    el('div', { class: 'wx-days' }, dias));
+}
+function telaOcioso() {
+  const now = new Date();
+  const msg = S.tv ? 'Nenhum conteúdo programado agora' : 'Login sem TV cadastrada';
+  return brandFrame(S.tv ? S.tv.nome : null, el('div', { class: 'clock' }, el('div', { class: 'time', 'data-clock': '1' }, fmtHora(now)), el('div', { class: 'date' }, fmtDataLonga(now))), el('p', { class: 'text', style: 'font-size:2vw;opacity:.7' }, msg));
+}
+setInterval(() => { const h = fmtHora(new Date()); document.querySelectorAll('[data-clock]').forEach(e => { if (e.textContent !== h) e.textContent = h; }); }, 1000);
+
+// ---------- exibição ----------
+let atual = null;
+function trocar(node) {
+  const s = el('div', { class: 'slide' }, node);
+  $('stage').append(s);
+  requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('on')));
+  const old = atual; atual = s;
+  if (old) setTimeout(() => { old.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); old.remove(); }, 900);
+  return s;
+}
+async function exibir(p) {
+  const m = S.midias[p.midia_id];
+  const padrao = S.config?.duracao_padrao_seg || 10;
+  const dur = (p.duracao_seg || m.duracao_seg || padrao) * 1000;
+  if (m.tipo === 'imagem') {
+    const url = await fileUrl(m.arquivo_path); if (!url) return false;
+    const img = el('img', { class: 'main', src: url, alt: '' });
+    await new Promise(r => { img.onload = img.onerror = r; setTimeout(r, 5000); });
+    trocar([el('div', { class: 'bg', style: `background-image:url("${url}")` }), img]);
+    await sleep(dur); return true;
+  }
+  if (m.tipo === 'video') {
+    const url = await fileUrl(m.arquivo_path); if (!url) return false;
+    const v = el('video', { class: 'main', src: url, playsinline: true, preload: 'auto' });
+    trocar(v);
+    try { await v.play(); } catch { v.muted = true; try { await v.play(); } catch { return false; } }
+    const limite = p.duracao_seg ? p.duracao_seg * 1000 : ((m.duracao_seg || 600) + 5) * 1000;
+    await Promise.race([new Promise(r => { v.onended = r; v.onerror = r; }), sleep(limite)]);
+    return true;
+  }
+  if (m.tipo === 'aviso') { trocar(telaAviso(m)); await sleep(dur); return true; }
+  if (m.tipo === 'relogio') { trocar(telaRelogio()); await sleep(dur); return true; }
+  if (m.tipo === 'clima') { trocar(await telaClima()); await sleep(dur); return true; }
+  return false;
+}
+async function loop() {
+  document.body.classList.add('playing');
+  for (;;) {
+    const lista = playlist();
+    if (!lista.length) { if (!atual || !atual.querySelector('.brand') || !atual.dataset.idle) { trocar(telaOcioso()).dataset.idle = '1'; } await sleep(15000); continue; }
+    S.idx = S.idx % lista.length;
+    const p = lista[S.idx++];
+    let ok = false;
+    try { ok = await exibir(p); } catch (e) { console.error(e); }
+    if (!ok) await sleep(500);
+  }
+}
+
+// ---------- vida da TV ----------
+async function ping() {
+  if (!navigator.onLine) return;
+  try { await sb.rpc('tv_ping', { p_info: { versao: VERSAO, tela: `${screen.width}x${screen.height}`, janela: `${innerWidth}x${innerHeight}`, ua: navigator.userAgent.slice(0, 200) } }); } catch {}
+}
+function tempoReal() {
+  sb.channel('tv-' + Math.random().toString(36).slice(2))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'programacao' }, agendarRecarga)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'midias' }, agendarRecarga)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'config' }, agendarRecarga)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'tv_grupos' }, agendarRecarga)
+    .subscribe();
+}
+async function manterTelaLigada() { try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) manterTelaLigada(); });
+addEventListener('online', () => { status(''); carregar(); });
+addEventListener('offline', () => status('Sem conexão — exibindo a última programação salva'));
+// recarrega a página de madrugada para pegar novas versões do player
+setInterval(() => { const n = new Date(); if (n.getHours() === 3 && n.getMinutes() === 30 && navigator.onLine) location.reload(); }, 60e3);
+
+async function iniciar() {
+  $('login').hidden = true;
+  status('Carregando…');
+  const { data: perfil } = await sb.from('perfis').select('papel').maybeSingle();
+  if (perfil && perfil.papel !== 'tv') status('Atenção: este login não é de TV (papel: ' + (perfil.papel || 'sem acesso') + ')');
+  await carregar();
+  tempoReal(); ping(); manterTelaLigada();
+  setInterval(ping, 60e3);
+  setInterval(carregar, 5 * 60e3);
+  loop();
+}
+
+// ---------- login ----------
+$('formLogin').addEventListener('submit', async e => {
+  e.preventDefault(); $('lgMsg').textContent = ''; $('btnEntrar').disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email: $('lgEmail').value.trim(), password: $('lgSenha').value });
+  $('btnEntrar').disabled = false;
+  if (error) { $('lgMsg').textContent = error.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos.' : error.message; return; }
+  $('lgSenha').value = ''; iniciar();
+});
+
+(async () => {
+  if (new URLSearchParams(location.search).has('sair')) { await sb.auth.signOut(); lsSet(LS_KEY, null); history.replaceState(null, '', location.pathname); }
+  const { data } = await sb.auth.getSession();
+  if (data.session) iniciar();
+  else if (!navigator.onLine && lsGet(LS_KEY, null)) { Object.assign(S, lsGet(LS_KEY)); status('Sem conexão — exibindo a última programação salva'); loop(); }
+  else { $('login').hidden = false; $('lgEmail').focus(); }
+})();
+})();
+</script>
+</body>
+</html>
