@@ -86,6 +86,27 @@ body.playing:not(.mouse){cursor:none}
 .news .t{font-size:5.2vh;font-weight:700;line-height:1.18;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .news .m{font-size:2.4vh;color:rgba(255,255,255,.75);margin-top:.8vh}
 .news-src{font-size:2.2vh;color:rgba(255,255,255,.6)}
+/* cartões de notícia com foto */
+.nw{flex:1;min-height:0;display:flex;flex-direction:column;gap:2.4vh;padding:3.4vh 5vh 2.6vh}
+.nw .kicker{font-size:3.6vh}
+.ngrid{flex:1;min-height:0;display:grid;gap:3vh}
+.ngrid.q1{grid-template-columns:1fr}
+.ngrid.q2{grid-template-columns:1fr 1fr}
+.ngrid.q3{grid-template-columns:1fr 1fr 1fr}
+.nc{min-height:0;display:flex;flex-direction:column;background:rgba(0,0,0,.25);border-radius:2vh;overflow:hidden;box-shadow:0 1vh 3vh rgba(0,0,0,.25)}
+.nc .ph{flex:1;min-height:0;position:relative;background:linear-gradient(135deg,#13914A,#05471F)}
+.nc .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nc .ph.vazio{display:grid;place-items:center}
+.nc .ph.vazio span{font-size:4vh;font-weight:800;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:.1em}
+.nc .tx{flex:none;padding:2vh 2.4vh 2.2vh;border-top:.6vh solid var(--neon)}
+.nc .t{font-size:3.8vh;font-weight:800;line-height:1.18;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.nc .m{font-size:2.1vh;color:rgba(255,255,255,.7);margin-top:1vh}
+.ngrid.q1 .nc{flex-direction:row}
+.ngrid.q1 .nc .ph{flex:1.3}
+.ngrid.q1 .nc .tx{flex:1;display:flex;flex-direction:column;justify-content:center;border-top:0;border-left:.8vh solid var(--neon);padding:4vh}
+.ngrid.q1 .nc .t{font-size:5.6vh;-webkit-line-clamp:5}
+.ngrid.q1 .nc .m{font-size:2.6vh}
+.ngrid.q3 .nc .t{font-size:3.2vh}
 
 /* login */
 #login{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 80% 10%,#13914A 0%,var(--g700) 35%,var(--g900) 70%,var(--g950) 100%)}
@@ -146,7 +167,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.2';
+const VERSAO = 'player-1.3';
 const $ = id => document.getElementById(id);
 const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ctprice-tv-player-auth' } }); // login separado da central
 const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, idx: 0 };
@@ -162,6 +183,15 @@ function el(tag, attrs, ...kids) {
   return e;
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const TZ = 'America/Campo_Grande';
+// data/hora atual em Campo Grande: dia da semana (0 = domingo), "HH:MM" e "AAAA-MM-DDTHH:MM"
+function agoraCG(d = new Date()) {
+  const p = {};
+  new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' })
+    .formatToParts(d).forEach(x => p[x.type] = x.value);
+  const hh = p.hour === '24' ? '00' : p.hour;
+  return { dow: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday), hm: `${hh}:${p.minute}`, iso: `${p.year}-${p.month}-${p.day}T${hh}:${p.minute}` };
+}
 function status(t) { $('status').textContent = t || ''; }
 function lsGet(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
@@ -235,8 +265,9 @@ function noAr(p, now = new Date()) {
   if (!p.ativo) return false;
   if (new Date(p.inicio_em) > now) return false;
   if (p.fim_em && new Date(p.fim_em) <= now) return false;
-  if (!p.dias_semana.includes(now.getDay())) return false;
-  const hm = now.toTimeString().slice(0, 5);
+  const cg = agoraCG(now);
+  if (!p.dias_semana.includes(cg.dow)) return false;
+  const hm = cg.hm;
   if (p.hora_inicio && hm < p.hora_inicio.slice(0, 5)) return false;
   if (p.hora_fim && hm >= p.hora_fim.slice(0, 5)) return false;
   const m = S.midias[p.midia_id];
@@ -253,8 +284,9 @@ function playlist() {
 }
 
 // ---------- telas ----------
-const fmtHora = d => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-const fmtDataLonga = d => d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+// Sempre no horário de Campo Grande, mesmo que a TV esteja com outro fuso
+const fmtHora = d => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+const fmtDataLonga = d => d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ });
 function brandFrame(kicker, ...content) {
   const now = new Date();
   return el('div', { class: 'brand' },
@@ -299,7 +331,8 @@ async function telaClima() {
   const r = n => Math.round(n);
   const hhmm = s => s ? s.slice(11, 16) : '—';
   // próximas 6 horas a partir de agora
-  const agoraIdx = Math.max(0, d.hourly.time.findIndex(t => new Date(t) > new Date()) );
+  const cgIso = agoraCG().iso; // horários do Open-Meteo já vêm no fuso de Campo Grande
+  const agoraIdx = Math.max(0, d.hourly.time.findIndex(t => t > cgIso));
   const horas = d.hourly.time.slice(agoraIdx, agoraIdx + 6).map((t, k) => {
     const i = agoraIdx + k, n = d.hourly.is_day?.[i] === 0, c = d.hourly.weather_code[i];
     const p = d.hourly.precipitation_probability?.[i];
@@ -344,22 +377,35 @@ async function noticias() {
 const posNoticias = {};
 async function telaNoticias(m) {
   const d = await noticias();
-  const fonte = m.conteudo?.fonte || 'ms';
-  const chaves = fonte === 'ambos' ? ['ms', 'brasil'] : [fonte];
+  const TEMAS = { geral: 'Brasil e mundo', brasil: 'Brasil e mundo', ms: 'Mato Grosso do Sul', economia: 'Economia', esportes: 'Esportes' };
+  let fonte = m.conteudo?.fonte || 'ms';
+  const chaves = fonte === 'ambos' ? ['ms', 'geral'] : [fonte];
   let itens = [];
   chaves.forEach(k => (d?.fontes?.[k]?.itens || []).forEach((it, i) => itens.push({ ...it, ordem: i, fonte: d.fontes[k].nome })));
   itens.sort((a, b) => a.ordem - b.ordem);
-  if (!itens.length) return brandFrame('Notícias', el('h1', { class: 'title' }, 'Notícias indisponíveis no momento'));
-  // mostra 3 manchetes por vez e avança a cada exibição
-  const POR_TELA = 3, ini = (posNoticias[m.id] || 0) % itens.length;
-  posNoticias[m.id] = ini + POR_TELA;
-  const sel = Array.from({ length: Math.min(POR_TELA, itens.length) }, (_, i) => itens[(ini + i) % itens.length]);
-  const hora = d.atualizado_em ? new Date(d.atualizado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
-  return brandFrame('Notícias · ' + (fonte === 'ambos' ? 'g1' : itens[0].fonte),
-    el('div', { class: 'news' }, sel.map(it => el('div', { class: 'n' },
-      el('div', { class: 't' }, it.titulo),
-      el('div', { class: 'm' }, it.fonte + (it.data ? ' · ' + new Date(it.data).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''))))),
-    hora ? el('div', { class: 'news-src' }, 'Fonte: g1.globo.com · atualizado às ' + hora) : null);
+  // na TV ficam melhores as notícias com foto: usa só elas quando houver bastante
+  const comFoto = itens.filter(i => i.imagem);
+  if (comFoto.length >= 4) itens = comFoto;
+  const tema = fonte === 'ambos' ? 'MS e Brasil' : (TEMAS[fonte] || 'Notícias');
+  if (!itens.length) return brandFrame('Notícias · ' + tema, el('h1', { class: 'title' }, 'Notícias indisponíveis no momento'));
+  // cada cartão mostra poucas notícias (1 a 3) e avança a cada exibição
+  const qtd = Math.min(3, Math.max(1, +m.conteudo?.qtd || 2));
+  const ini = (posNoticias[m.id] || 0) % itens.length;
+  posNoticias[m.id] = ini + qtd;
+  const sel = Array.from({ length: Math.min(qtd, itens.length) }, (_, i) => itens[(ini + i) % itens.length]);
+  const hora = d.atualizado_em ? fmtHora(new Date(d.atualizado_em)) : '';
+  const quando = s => s ? new Date(s).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: TZ }) : '';
+  const cards = sel.map(it => el('div', { class: 'nc' },
+    el('div', { class: 'ph' + (it.imagem ? '' : ' vazio') }, it.imagem ? el('img', { src: it.imagem, alt: '', referrerpolicy: 'no-referrer', onerror: null }) : el('span', null, tema)),
+    el('div', { class: 'tx' }, el('div', { class: 't' }, it.titulo), el('div', { class: 'm' }, it.fonte + (it.data ? ' · ' + quando(it.data) : '')))));
+  cards.forEach(c => { const im = c.querySelector('img'); if (im) im.addEventListener('error', () => { im.parentNode.classList.add('vazio'); im.replaceWith(el('span', null, tema)); }); });
+  return el('div', { class: 'brand' },
+    el('div', { class: 'top' }),
+    el('div', { class: 'nw' },
+      el('div', { class: 'kicker' }, 'Notícias · ' + tema),
+      el('div', { class: 'ngrid q' + sel.length }, cards),
+      hora ? el('div', { class: 'news-src' }, 'Fonte: ' + (fonte === 'esportes' ? 'ge.globo.com' : 'g1.globo.com') + ' · atualizado às ' + hora) : null),
+    el('div', { class: 'foot' }, el('span', null, 'CT Price Organização Contábil'), el('span', { 'data-clock': '1' }, fmtHora(new Date()))));
 }
 function telaOcioso() {
   const now = new Date();
@@ -529,7 +575,7 @@ $('formLogin').addEventListener('submit', async e => {
   const demo = qs.get('demo');
   if (demo) {
     $('login').hidden = true;
-    const m = { id: 'demo', titulo: 'Reunião geral sexta às 9h', tipo: demo, conteudo: { texto: 'Sala de reuniões do térreo. Presença de todos os setores.', fonte: qs.get('fonte') || 'ms' } };
+    const m = { id: 'demo', titulo: 'Reunião geral sexta às 9h', tipo: demo, conteudo: { texto: 'Sala de reuniões do térreo. Presença de todos os setores.', fonte: qs.get('fonte') || 'ms', qtd: qs.get('qtd') || 2 } };
     trocar(demo === 'clima' ? await telaClima() : demo === 'noticias' ? await telaNoticias(m) : demo === 'aviso' ? telaAviso(m) : telaRelogio());
     return;
   }

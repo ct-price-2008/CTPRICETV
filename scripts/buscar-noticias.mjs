@@ -4,10 +4,12 @@
 import { writeFile, readFile } from 'node:fs/promises';
 
 const FONTES = {
-  ms:     { nome: 'g1 Mato Grosso do Sul', url: 'https://g1.globo.com/rss/g1/ms/mato-grosso-do-sul/' },
-  brasil: { nome: 'g1',                    url: 'https://g1.globo.com/rss/g1/' }
+  geral:    { nome: 'g1',                    url: 'https://g1.globo.com/rss/g1/' },
+  ms:       { nome: 'g1 Mato Grosso do Sul', url: 'https://g1.globo.com/rss/g1/ms/mato-grosso-do-sul/' },
+  economia: { nome: 'g1 Economia',           url: 'https://g1.globo.com/rss/g1/economia/' },
+  esportes: { nome: 'ge',                    url: 'https://ge.globo.com/rss/ge/' }
 };
-const MAX = 15;
+const MAX = 20;
 const saida = process.argv[2] || 'noticias.json';
 
 const ent = s => s
@@ -24,6 +26,11 @@ async function buscar(chave, f) {
   const itens = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => ({
     titulo: tag(m[1], 'title'),
     link: tag(m[1], 'link'),
+    // foto da matéria (quando o feed traz), só https
+    imagem: (() => {
+      const u = (m[1].match(/<media:content[^>]*url="([^"]+)"/) || m[1].match(/<img[^>]*src=["']([^"']+)["']/) || [])[1];
+      return u && u.startsWith('https://') ? u.replace(/&amp;/g, '&') : null;
+    })(),
     data: (() => { const d = new Date(tag(m[1], 'pubDate')); return isNaN(d) ? null : d.toISOString(); })()
   })).filter(i => i.titulo).slice(0, MAX);
   if (!itens.length) throw new Error(`${chave}: feed vazio`);
@@ -38,4 +45,5 @@ for (const [k, f] of Object.entries(FONTES)) {
   try { out.fontes[k] = await buscar(k, f); console.log(`${k}: ${out.fontes[k].itens.length} manchetes`); }
   catch (e) { console.error('falhou', e.message); if (anterior.fontes?.[k]) out.fontes[k] = anterior.fontes[k]; }
 }
+out.fontes.brasil = out.fontes.geral; // nome antigo, para widgets já criados
 await writeFile(saida, JSON.stringify(out, null, 1));

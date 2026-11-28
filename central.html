@@ -104,11 +104,18 @@ textarea.ct-input{min-height:96px;resize:vertical}
             <option value="clima">Clima (Campo Grande/MS)</option>
             <option value="noticias">Notícias (g1)</option>
           </select></div>
-        <div class="ct-field" id="wFonteBox" hidden><label for="wFonte">Notícias de</label>
+        <div class="ct-field" id="wFonteBox" hidden><label for="wFonte">Tema</label>
           <select class="ct-select" id="wFonte">
-            <option value="ms">Mato Grosso do Sul</option>
-            <option value="brasil">Brasil e mundo</option>
-            <option value="ambos">MS + Brasil</option>
+            <option value="geral">Geral (Brasil e mundo)</option>
+            <option value="ms" selected>Mato Grosso do Sul</option>
+            <option value="economia">Economia</option>
+            <option value="esportes">Esportes</option>
+          </select></div>
+        <div class="ct-field" id="wQtdBox" hidden><label for="wQtd">Notícias por tela</label>
+          <select class="ct-select" id="wQtd">
+            <option value="1">1 (destaque grande)</option>
+            <option value="2" selected>2</option>
+            <option value="3">3</option>
           </select></div>
         <div class="ct-field"><label for="wTitulo">Título</label><input class="ct-input" id="wTitulo" placeholder="Ex.: Reunião geral sexta"></div>
         <div class="ct-field span2" id="wTextoBox"><label for="wTexto">Texto do aviso</label><textarea class="ct-input" id="wTexto" placeholder="Escreva o aviso que vai aparecer na TV"></textarea></div>
@@ -435,7 +442,7 @@ $('btnUpload').addEventListener('click', async () => {
 
 $('wTipo').addEventListener('change', () => {
   $('wTextoBox').hidden = $('wTipo').value !== 'aviso';
-  $('wFonteBox').hidden = $('wTipo').value !== 'noticias';
+  $('wFonteBox').hidden = $('wQtdBox').hidden = $('wTipo').value !== 'noticias';
   if (!$('wTitulo').value || $('wTitulo').dataset.auto) { $('wTitulo').value = $('wTipo').value === 'aviso' ? '' : TIPO[$('wTipo').value]; $('wTitulo').dataset.auto = '1'; }
 });
 $('wTitulo').addEventListener('input', () => delete $('wTitulo').dataset.auto);
@@ -444,7 +451,7 @@ $('btnWidget').addEventListener('click', async () => {
   if (tipo === 'aviso' && !texto) { msg('wMsg', 'Escreva o texto do aviso.', 'aviso'); return; }
   const dest = parseDestino($('wDestino').value);
   const { error } = await sb.from('midias').insert({
-    titulo, tipo, conteudo: tipo === 'aviso' ? { texto } : tipo === 'noticias' ? { fonte: $('wFonte').value } : {}, duracao_seg: intOrNull($('wDur').value),
+    titulo, tipo, conteudo: tipo === 'aviso' ? { texto } : tipo === 'noticias' ? { fonte: $('wFonte').value, qtd: +$('wQtd').value } : {}, duracao_seg: intOrNull($('wDur').value),
     destino_grupo_id: dest.grupo_id, destino_tv_id: dest.tv_id
   });
   if (error) { msg('wMsg', 'Não foi possível adicionar: ' + errText(error), 'erro'); return; }
@@ -461,7 +468,7 @@ function renderLib() {
     if (m.tipo === 'imagem' && url) thumb = el('img', { src: url, alt: '', loading: 'lazy' });
     else if (m.tipo === 'video' && url) thumb = el('video', { src: url + '#t=1', muted: true, preload: 'metadata' });
     else thumb = el('span', null, m.tipo === 'aviso' ? (m.conteudo?.texto || '').slice(0, 90)
-      : m.tipo === 'noticias' ? 'Notícias · ' + ({ ms: 'MS', brasil: 'Brasil', ambos: 'MS + Brasil' }[m.conteudo?.fonte || 'ms']) : TIPO[m.tipo]);
+      : m.tipo === 'noticias' ? 'Notícias · ' + ({ ms: 'MS', geral: 'Geral', brasil: 'Geral', ambos: 'MS + Brasil', economia: 'Economia', esportes: 'Esportes' }[m.conteudo?.fonte || 'ms']) + ' · ' + (m.conteudo?.qtd || 2) + ' por tela' : TIPO[m.tipo]);
     const nProg = S.prog.filter(p => p.midia_id === m.id).length;
     const autor = S.perfis.find(p => p.id === m.criado_por);
     // resolução: gravada no envio; para arquivos antigos, lida da miniatura
