@@ -36,6 +36,7 @@ jobs:
           [ -f .nojekyll ] && cp .nojekyll _site/ || true
           # o player compara este número e se recarrega sozinho quando muda
           echo "{\"v\":\"${GITHUB_SHA}\"}" > _site/versao.json
+          sed -i "s/__BUILD__/${GITHUB_SHA}/" _site/tv.html
 
       - name: Buscar notícias do g1
         run: node scripts/buscar-noticias.mjs _site/noticias.json

@@ -167,7 +167,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.3';
+const VERSAO = 'player-1.4';
 const $ = id => document.getElementById(id);
 const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ctprice-tv-player-auth' } }); // login separado da central
 const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, idx: 0 };
@@ -454,7 +454,7 @@ async function exibir(p) {
 async function loop() {
   document.body.classList.add('playing');
   for (;;) {
-    if (recarregarAoTrocar) { location.reload(); return; }
+    if (recarregarAoTrocar) { recarregarNovaVersao(); return; }
     const lista = playlist();
     if (!lista.length) { if (!atual || !atual.querySelector('.brand') || !atual.dataset.idle) { trocar(telaOcioso()).dataset.idle = '1'; } await sleep(15000); continue; }
     S.idx = S.idx % lista.length;
@@ -483,7 +483,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) mant
 addEventListener('online', () => { status(''); carregar(); });
 addEventListener('offline', () => status('Sem conexão — exibindo a última programação salva'));
 // atualização automática: quando sai uma versão nova do site, a TV se recarrega sozinha
-let versaoInicial = null, recarregarAoTrocar = false;
+// BUILD é trocado pelo código da publicação no GitHub; se o site tiver uma publicação
+// diferente da que esta página carregou, a TV está com uma cópia velha e se recarrega.
+const BUILD = '__BUILD__';
+let versaoInicial = BUILD.startsWith('__') ? null : BUILD, recarregarAoTrocar = false;
 async function checarVersao() {
   if (!navigator.onLine) return;
   try {
@@ -493,6 +496,10 @@ async function checarVersao() {
     if (!versaoInicial) versaoInicial = v;
     else if (v && v !== versaoInicial) recarregarAoTrocar = true; // recarrega na próxima troca de tela
   } catch {}
+}
+function recarregarNovaVersao() {
+  const q = new URLSearchParams(location.search); q.set('v', Date.now());
+  location.replace(location.pathname + '?' + q.toString());
 }
 checarVersao(); setInterval(checarVersao, 5 * 60e3);
 // recarrega a página de madrugada para pegar novas versões do player
