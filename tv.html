@@ -362,6 +362,13 @@ $('btnSairConta').addEventListener('click', async () => {
   try { localStorage.removeItem(LS_TV); } catch {}
   lsSet(LS_KEY, null); await sb.auth.signOut(); location.reload();
 });
+// tela cheia: o navegador só permite depois de um clique ou tecla
+function telaCheia() {
+  const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (f && !document.fullscreenElement && !document.webkitFullscreenElement) { try { const p = f.call(d); if (p && p.catch) p.catch(() => {}); } catch {} }
+}
+addEventListener('click', telaCheia);
+addEventListener('keydown', telaCheia);
 // mouse aparece ao mexer e some depois de 3 s parado
 (() => { let t; addEventListener('mousemove', () => { document.body.classList.add('mouse'); clearTimeout(t); t = setTimeout(() => document.body.classList.remove('mouse'), 3000); }); })();
 // apertar OK (ou clicar) 5 vezes seguidas abre a escolha da TV
