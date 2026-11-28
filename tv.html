@@ -37,7 +37,7 @@ body.playing:not(.mouse){cursor:none}
 .brand{position:absolute;inset:0;display:flex;flex-direction:column;
   background:radial-gradient(120% 90% at 80% 10%,#13914A 0%,var(--g700) 35%,var(--g900) 70%,var(--g950) 100%)}
 .brand .top{height:14vh;background:url(assets/ct-header.jpg) left center/cover no-repeat;flex:none}
-.brand .body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:4vh 7vw;gap:3vh}
+.brand .body{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;padding:4vh 7vw;gap:3vh}
 .brand .kicker{font-size:2.4vw;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--neon)}
 .brand .title{font-size:5vw;font-weight:800;line-height:1.08;margin:0}
 .brand .text{font-size:3.4vw;font-weight:500;line-height:1.3;white-space:pre-wrap;margin:0;max-height:52vh;overflow:hidden}
@@ -46,21 +46,46 @@ body.playing:not(.mouse){cursor:none}
 .clock .time{font-size:16vw;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .clock .date{font-size:3.6vw;font-weight:500;text-transform:capitalize;color:rgba(255,255,255,.9)}
 
-.wx{display:grid;grid-template-columns:auto 1fr;gap:2vh 4vw;align-items:center}
-.wx .ico{font-size:13vw;line-height:1}
-.wx .now{font-size:11vw;font-weight:800;line-height:1}
-.wx .desc{font-size:3vw;font-weight:600}
-.wx .extra{font-size:2.1vw;color:rgba(255,255,255,.85)}
-.wx-days{display:grid;grid-template-columns:repeat(4,1fr);gap:2vw;margin-top:3vh}
-.wx-days div{background:rgba(255,255,255,.1);border-radius:1.4vw;padding:2vh 1.5vw;text-align:center;font-size:2vw}
-.wx-days b{display:block;font-size:2.6vw;margin:.5vh 0}
-.wx-days span{display:block;font-size:4vw;line-height:1.2}
+/* ---------- clima (tela própria, tudo em vh para caber em qualquer TV 16:9) ---------- */
+.wx{position:absolute;inset:0;display:grid;grid-template-rows:9vh 1fr 27vh;overflow:hidden;color:#fff;
+  background:linear-gradient(135deg,var(--c1) 0%,var(--c2) 55%,var(--c3) 100%)}
+.wx.sol{--c1:#0E7A3C;--c2:#0A6E35;--c3:#03361B;--glow:rgba(255,214,90,.55)}
+.wx.nuvem{--c1:#2B6A4C;--c2:#18513A;--c3:#0B2B1F;--glow:rgba(220,235,230,.30)}
+.wx.chuva{--c1:#1E5A66;--c2:#123F4A;--c3:#06212A;--glow:rgba(120,190,255,.35)}
+.wx.tempestade{--c1:#2A3550;--c2:#18203A;--c3:#090E1E;--glow:rgba(170,140,255,.35)}
+.wx.noite{--c1:#123A3A;--c2:#0A2328;--c3:#040F14;--glow:rgba(160,200,255,.25)}
+.wx::before{content:"";position:absolute;width:90vh;height:90vh;right:-12vh;top:-30vh;border-radius:50%;
+  background:radial-gradient(circle,var(--glow) 0%,transparent 62%);pointer-events:none}
+.wx .hd{display:flex;align-items:center;justify-content:space-between;padding:0 5vh;background:rgba(0,0,0,.18);position:relative}
+.wx .hd .logo{height:6vh;width:30vh;background:url(assets/ct-header.jpg) left center/cover no-repeat;border-radius:.6vh}
+.wx .hd .cid{font-size:3.2vh;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--neon)}
+.wx .hd .hora{font-size:3.6vh;font-weight:700;font-variant-numeric:tabular-nums}
+.wx .mid{display:grid;grid-template-columns:1.25fr 1fr;gap:4vh;padding:3vh 5vh 1vh;min-height:0;position:relative}
+.wx .agora{display:flex;align-items:center;gap:4vh;min-width:0}
+.wx .agora .ico{font-size:24vh;line-height:1;filter:drop-shadow(0 1vh 3vh rgba(0,0,0,.35));animation:flutua 6s ease-in-out infinite}
+@keyframes flutua{50%{transform:translateY(-1.4vh)}}
+.wx .agora .t{font-size:22vh;font-weight:800;line-height:.9;letter-spacing:-.03em}
+.wx .agora .t small{font-size:8vh;font-weight:700;vertical-align:top;margin-left:.5vh}
+.wx .agora .d{font-size:4.6vh;font-weight:700;margin-top:1.2vh}
+.wx .agora .s{font-size:2.8vh;color:rgba(255,255,255,.8);margin-top:.8vh}
+.wx .chips{display:grid;grid-template-columns:1fr 1fr;gap:1.8vh;align-content:center}
+.wx .chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);border-radius:2vh;padding:1.8vh 2.2vh;backdrop-filter:blur(6px)}
+.wx .chip span{display:block;font-size:2.2vh;color:rgba(255,255,255,.75);text-transform:uppercase;letter-spacing:.06em}
+.wx .chip b{display:block;font-size:4.6vh;font-weight:800;margin-top:.4vh;font-variant-numeric:tabular-nums}
+.wx .bot{display:grid;grid-template-columns:repeat(6,1fr) .1vh repeat(3,1.2fr);gap:1.4vh;padding:1vh 5vh 4vh;position:relative}
+.wx .bot .sep{background:rgba(255,255,255,.25)}
+.wx .card{background:rgba(0,0,0,.22);border-radius:2vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6vh;text-align:center}
+.wx .card .q{font-size:2.4vh;color:rgba(255,255,255,.8);text-transform:capitalize}
+.wx .card .i{font-size:6vh;line-height:1}
+.wx .card .v{font-size:3.4vh;font-weight:800;font-variant-numeric:tabular-nums}
+.wx .card .r{font-size:2vh;color:#9fd8ff}
+.wx .card.dia{background:rgba(255,255,255,.12)}
 
-.news{display:grid;gap:2.6vh}
-.news .n{border-left:.5vw solid var(--neon);padding:.4vh 0 .4vh 1.6vw}
-.news .t{font-size:2.7vw;font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.news .m{font-size:1.5vw;color:rgba(255,255,255,.75);margin-top:.6vh}
-.news-src{font-size:1.4vw;color:rgba(255,255,255,.6)}
+.news{display:grid;gap:3vh}
+.news .n{border-left:.9vh solid var(--neon);padding:.6vh 0 .6vh 2.4vh;background:linear-gradient(90deg,rgba(255,255,255,.08),transparent 70%);border-radius:0 1.2vh 1.2vh 0}
+.news .t{font-size:5.2vh;font-weight:700;line-height:1.18;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.news .m{font-size:2.4vh;color:rgba(255,255,255,.75);margin-top:.8vh}
+.news-src{font-size:2.2vh;color:rgba(255,255,255,.6)}
 
 /* login */
 #login{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 80% 10%,#13914A 0%,var(--g700) 35%,var(--g900) 70%,var(--g950) 100%)}
@@ -249,32 +274,62 @@ const WMO = { 0:['Céu limpo','☀️'],1:['Predomínio de sol','🌤️'],2:['P
   80:['Pancadas de chuva','🌦️'],81:['Pancadas de chuva','🌧️'],82:['Pancadas fortes','⛈️'],95:['Trovoadas','⛈️'],96:['Trovoadas com granizo','⛈️'],99:['Trovoadas com granizo','⛈️'] };
 const wmo = c => WMO[c] || ['—', '🌡️'];
 async function clima() {
-  const c = lsGet('ctprice-tv-clima', null);
+  const c = lsGet('ctprice-tv-clima2', null);
   if (c && Date.now() - c.em < 30 * 60e3) return c.d;
   const lat = S.config?.clima_lat ?? -20.4697, lon = S.config?.clima_lon ?? -54.6201;
   try {
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FCampo_Grande&forecast_days=4`);
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+      `&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,is_day` +
+      `&hourly=temperature_2m,weather_code,precipitation_probability,is_day` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max` +
+      `&timezone=America%2FCampo_Grande&forecast_days=4`);
     const d = await r.json(); if (!d.current) throw 0;
-    lsSet('ctprice-tv-clima', { d, em: Date.now() }); return d;
+    lsSet('ctprice-tv-clima2', { d, em: Date.now() }); return d;
   } catch { return c ? c.d : null; }
 }
 async function telaClima() {
   const d = await clima();
   const cidade = S.config?.clima_cidade || 'Campo Grande/MS';
   if (!d) return brandFrame('Clima · ' + cidade, el('h1', { class: 'title' }, 'Previsão indisponível no momento'));
-  const [desc, ico] = wmo(d.current.weather_code);
-  const dias = d.daily.time.map((t, i) => {
-    const dt = new Date(t + 'T12:00:00');
-    return el('div', null, i === 0 ? 'Hoje' : dt.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''),
-      el('span', null, wmo(d.daily.weather_code[i])[1]),
-      el('b', null, Math.round(d.daily.temperature_2m_max[i]) + '° / ' + Math.round(d.daily.temperature_2m_min[i]) + '°'),
-      (d.daily.precipitation_probability_max?.[i] ?? null) != null ? '💧 ' + d.daily.precipitation_probability_max[i] + '%' : '');
+  const cur = d.current, noite = cur.is_day === 0;
+  const [desc, icoDia] = wmo(cur.weather_code);
+  const ico = noite && cur.weather_code <= 2 ? '🌙' : icoDia;
+  const code = cur.weather_code;
+  const tema = noite ? 'noite' : code >= 95 ? 'tempestade' : (code >= 51 ? 'chuva' : code >= 3 || code === 45 || code === 48 ? 'nuvem' : 'sol');
+  const r = n => Math.round(n);
+  const hhmm = s => s ? s.slice(11, 16) : '—';
+  // próximas 6 horas a partir de agora
+  const agoraIdx = Math.max(0, d.hourly.time.findIndex(t => new Date(t) > new Date()) );
+  const horas = d.hourly.time.slice(agoraIdx, agoraIdx + 6).map((t, k) => {
+    const i = agoraIdx + k, n = d.hourly.is_day?.[i] === 0, c = d.hourly.weather_code[i];
+    const p = d.hourly.precipitation_probability?.[i];
+    return el('div', { class: 'card' }, el('div', { class: 'q' }, t.slice(11, 13) + 'h'),
+      el('div', { class: 'i' }, n && c <= 2 ? '🌙' : wmo(c)[1]), el('div', { class: 'v' }, r(d.hourly.temperature_2m[i]) + '°'),
+      p != null ? el('div', { class: 'r' }, '💧 ' + p + '%') : null);
   });
-  return brandFrame('Clima · ' + cidade,
-    el('div', { class: 'wx' }, el('div', { class: 'ico' }, ico),
-      el('div', null, el('div', { class: 'now' }, Math.round(d.current.temperature_2m) + '°C'), el('div', { class: 'desc' }, desc),
-        el('div', { class: 'extra' }, 'Sensação ' + Math.round(d.current.apparent_temperature) + '° · Umidade ' + d.current.relative_humidity_2m + '% · Vento ' + Math.round(d.current.wind_speed_10m) + ' km/h'))),
-    el('div', { class: 'wx-days' }, dias));
+  const dias = d.daily.time.slice(1, 4).map((t, k) => {
+    const i = k + 1, dt = new Date(t + 'T12:00:00');
+    return el('div', { class: 'card dia' }, el('div', { class: 'q' }, i === 1 ? 'Amanhã' : dt.toLocaleDateString('pt-BR', { weekday: 'long' }).split('-')[0]),
+      el('div', { class: 'i' }, wmo(d.daily.weather_code[i])[1]),
+      el('div', { class: 'v' }, r(d.daily.temperature_2m_max[i]) + '° / ' + r(d.daily.temperature_2m_min[i]) + '°'),
+      d.daily.precipitation_probability_max?.[i] != null ? el('div', { class: 'r' }, '💧 ' + d.daily.precipitation_probability_max[i] + '%') : null);
+  });
+  const chip = (rot, val) => el('div', { class: 'chip' }, el('span', null, rot), el('b', null, val));
+  return el('div', { class: 'wx ' + tema },
+    el('div', { class: 'hd' }, el('div', { class: 'logo' }), el('div', { class: 'cid' }, 'Clima · ' + cidade), el('div', { class: 'hora', 'data-clock': '1' }, fmtHora(new Date()))),
+    el('div', { class: 'mid' },
+      el('div', { class: 'agora' }, el('div', { class: 'ico' }, ico),
+        el('div', null, el('div', { class: 't' }, r(cur.temperature_2m), el('small', null, '°C')),
+          el('div', { class: 'd' }, desc),
+          el('div', { class: 's' }, 'Sensação de ' + r(cur.apparent_temperature) + '°'))),
+      el('div', { class: 'chips' },
+        chip('Máx / Mín hoje', r(d.daily.temperature_2m_max[0]) + '° / ' + r(d.daily.temperature_2m_min[0]) + '°'),
+        chip('Chuva hoje', (d.daily.precipitation_probability_max?.[0] ?? 0) + '%'),
+        chip('Umidade', cur.relative_humidity_2m + '%'),
+        chip('Vento', r(cur.wind_speed_10m) + ' km/h'),
+        chip('Nascer do sol', hhmm(d.daily.sunrise?.[0])),
+        chip('Pôr do sol', hhmm(d.daily.sunset?.[0])))),
+    el('div', { class: 'bot' }, horas, el('div', { class: 'sep' }), dias));
 }
 // notícias: noticias.json é atualizado pelo GitHub a cada 30 min (mesmo site, sem bloqueio)
 async function noticias() {
@@ -295,8 +350,8 @@ async function telaNoticias(m) {
   chaves.forEach(k => (d?.fontes?.[k]?.itens || []).forEach((it, i) => itens.push({ ...it, ordem: i, fonte: d.fontes[k].nome })));
   itens.sort((a, b) => a.ordem - b.ordem);
   if (!itens.length) return brandFrame('Notícias', el('h1', { class: 'title' }, 'Notícias indisponíveis no momento'));
-  // mostra 4 manchetes por vez e avança a cada exibição
-  const POR_TELA = 4, ini = (posNoticias[m.id] || 0) % itens.length;
+  // mostra 3 manchetes por vez e avança a cada exibição
+  const POR_TELA = 3, ini = (posNoticias[m.id] || 0) % itens.length;
   posNoticias[m.id] = ini + POR_TELA;
   const sel = Array.from({ length: Math.min(POR_TELA, itens.length) }, (_, i) => itens[(ini + i) % itens.length]);
   const hora = d.atualizado_em ? new Date(d.atualizado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -319,6 +374,7 @@ function trocar(node) {
   const s = el('div', { class: 'slide' }, node);
   $('stage').append(s);
   requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('on')));
+  setTimeout(() => s.classList.add('on'), 60); // garante o fade mesmo se a animação estiver pausada
   const old = atual; atual = s;
   if (old) setTimeout(() => { old.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); old.remove(); }, 900);
   return s;
@@ -352,6 +408,7 @@ async function exibir(p) {
 async function loop() {
   document.body.classList.add('playing');
   for (;;) {
+    if (recarregarAoTrocar) { location.reload(); return; }
     const lista = playlist();
     if (!lista.length) { if (!atual || !atual.querySelector('.brand') || !atual.dataset.idle) { trocar(telaOcioso()).dataset.idle = '1'; } await sleep(15000); continue; }
     S.idx = S.idx % lista.length;
@@ -379,6 +436,19 @@ async function manterTelaLigada() { try { if ('wakeLock' in navigator) await nav
 document.addEventListener('visibilitychange', () => { if (!document.hidden) manterTelaLigada(); });
 addEventListener('online', () => { status(''); carregar(); });
 addEventListener('offline', () => status('Sem conexão — exibindo a última programação salva'));
+// atualização automática: quando sai uma versão nova do site, a TV se recarrega sozinha
+let versaoInicial = null, recarregarAoTrocar = false;
+async function checarVersao() {
+  if (!navigator.onLine) return;
+  try {
+    const r = await fetch('versao.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const { v } = await r.json();
+    if (!versaoInicial) versaoInicial = v;
+    else if (v && v !== versaoInicial) recarregarAoTrocar = true; // recarrega na próxima troca de tela
+  } catch {}
+}
+checarVersao(); setInterval(checarVersao, 5 * 60e3);
 // recarrega a página de madrugada para pegar novas versões do player
 setInterval(() => { const n = new Date(); if (n.getHours() === 3 && n.getMinutes() === 30 && navigator.onLine) location.reload(); }, 60e3);
 
@@ -454,6 +524,14 @@ $('formLogin').addEventListener('submit', async e => {
 
 (async () => {
   const qs = new URLSearchParams(location.search);
+  // pré-visualização de uma tela sem login: tv.html?demo=clima | noticias | relogio | aviso
+  const demo = qs.get('demo');
+  if (demo) {
+    $('login').hidden = true;
+    const m = { id: 'demo', titulo: 'Reunião geral sexta às 9h', tipo: demo, conteudo: { texto: 'Sala de reuniões do térreo. Presença de todos os setores.', fonte: qs.get('fonte') || 'ms' } };
+    trocar(demo === 'clima' ? await telaClima() : demo === 'noticias' ? await telaNoticias(m) : demo === 'aviso' ? telaAviso(m) : telaRelogio());
+    return;
+  }
   if (qs.has('sair')) { await sb.auth.signOut(); lsSet(LS_KEY, null); try { localStorage.removeItem(LS_TV); } catch {} S.tvId = null; history.replaceState(null, '', location.pathname); }
   if (qs.has('trocar')) { try { localStorage.removeItem(LS_TV); } catch {} S.tvId = null; history.replaceState(null, '', location.pathname); }
   const { data } = await sb.auth.getSession();
