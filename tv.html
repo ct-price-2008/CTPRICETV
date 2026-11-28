@@ -2,7 +2,20 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" id="vp" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+// Algumas TVs Android desenham a página em 960x540 com densidade 1 e depois esticam
+// (fica borrado). Nesse caso pedimos ao navegador uma página de 1920 de largura.
+(function () {
+  try {
+    var q = new URLSearchParams(location.search);
+    if (q.has('nativo')) return;
+    if (window.innerWidth < 1280 && (window.devicePixelRatio || 1) < 1.5 && window.innerWidth >= window.innerHeight) {
+      document.getElementById('vp').setAttribute('content', 'width=1920, viewport-fit=cover');
+    }
+  } catch (e) {}
+})();
+</script>
 <title>TV | CT Price</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
