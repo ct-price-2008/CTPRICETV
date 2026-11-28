@@ -315,7 +315,7 @@ async function loop() {
 // ---------- vida da TV ----------
 async function ping() {
   if (!navigator.onLine || !S.tvId) return;
-  try { await sb.rpc('tv_ping', { p_tv_id: S.tvId, p_info: { versao: VERSAO, tela: `${screen.width}x${screen.height}`, janela: `${innerWidth}x${innerHeight}`, ua: navigator.userAgent.slice(0, 200) } }); } catch {}
+  try { await sb.rpc('tv_ping', { p_tv_id: S.tvId, p_info: { versao: VERSAO, tela: `${screen.width}x${screen.height}`, janela: `${innerWidth}x${innerHeight}`, dpr: window.devicePixelRatio || 1, real: `${Math.round(innerWidth * (window.devicePixelRatio || 1))}x${Math.round(innerHeight * (window.devicePixelRatio || 1))}`, ua: navigator.userAgent.slice(0, 200) } }); } catch {}
 }
 function tempoReal() {
   sb.channel('tv-' + Math.random().toString(36).slice(2))

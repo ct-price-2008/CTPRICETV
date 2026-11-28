@@ -560,7 +560,7 @@ function renderTvs() {
     body.append(el('tr', null,
       el('td', null, el('b', null, t.nome)), el('td', null, t.local || '—'),
       el('td', null, gr.length ? gr.map(n => el('span', { class: 'ct-chip', style: 'margin:0 4px 4px 0' }, n)) : '—'),
-      el('td', null, t.info?.janela || '—'),
+      el('td', null, t.info?.real ? [el('b', null, t.info.real.replace('x', '×')), el('div', { class: 'ct-card-sub', style: 'font-size:12px;margin:0' }, (t.info.janela || '').replace('x', '×') + ' · ' + t.info.dpr + 'x')] : (t.info?.janela || '—')),
       el('td', { class: !t.ativo ? 'st-off' : online ? 'st-ok' : 'st-bad' }, !t.ativo ? 'desativada' : online ? '● online' : '● offline'),
       el('td', null, fmtData(t.visto_em)),
       el('td', null, isAdmin() ? [el('button', { class: 'mini', type: 'button', onclick: () => editarTv(t) }, 'Editar'), ' ', confirmBtn('Remover', () => removerTv(t))] : null)
