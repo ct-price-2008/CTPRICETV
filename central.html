@@ -81,13 +81,14 @@ textarea.ct-input{min-height:96px;resize:vertical}
       </div>
       <div class="ct-fields">
         <div class="ct-field span2"><label for="upFiles">Arquivos (PNG, JPG, GIF, WEBP, MP4, WEBM · até 50 MB)</label>
-          <input class="ct-input" id="upFiles" type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm"></div>
+          <input class="ct-input" id="upFiles" type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm">
+          <div id="upCheck" class="progress"></div></div>
         <div class="ct-field"><label for="upDestino">Onde passa</label><select class="ct-select destino" id="upDestino"></select></div>
         <div class="ct-field"><label for="upDur">Tempo na tela (seg)</label><input class="ct-input num" id="upDur" inputmode="numeric" placeholder="padrão"></div>
       </div>
       <div class="ct-actions"><button class="ct-btn ct-btn--primary" type="button" id="btnUpload">Enviar</button></div>
       <div id="upProgress" class="progress"></div>
-      <div class="ct-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Vídeos usam a própria duração. Imagens usam o tempo informado ou o padrão das Configurações. Tudo pode ser ajustado depois na aba Programação.</span></div>
+      <div class="ct-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg><span><b>Tamanho ideal: 1920 × 1080 pixels, na horizontal (16:9).</b> Menor que isso fica borrado na TV; outro formato aparece com bordas. Vídeos usam a própria duração; imagens usam o tempo informado ou o padrão das Configurações.</span></div>
     </article>
 
     <article class="ct-card">
@@ -101,7 +102,13 @@ textarea.ct-input{min-height:96px;resize:vertical}
             <option value="aviso">Aviso de texto</option>
             <option value="relogio">Relógio e data</option>
             <option value="clima">Clima (Campo Grande/MS)</option>
-            <option value="noticias">Notícias</option>
+            <option value="noticias">Notícias (g1)</option>
+          </select></div>
+        <div class="ct-field" id="wFonteBox" hidden><label for="wFonte">Notícias de</label>
+          <select class="ct-select" id="wFonte">
+            <option value="ms">Mato Grosso do Sul</option>
+            <option value="brasil">Brasil e mundo</option>
+            <option value="ambos">MS + Brasil</option>
           </select></div>
         <div class="ct-field"><label for="wTitulo">Título</label><input class="ct-input" id="wTitulo" placeholder="Ex.: Reunião geral sexta"></div>
         <div class="ct-field span2" id="wTextoBox"><label for="wTexto">Texto do aviso</label><textarea class="ct-input" id="wTexto" placeholder="Escreva o aviso que vai aparecer na TV"></textarea></div>
@@ -360,6 +367,41 @@ function videoDuration(file) {
     v.src = url;
   });
 }
+// ---------- resolução e qualidade para TV ----------
+function lerDimensoes(file) {
+  return new Promise(res => {
+    const url = URL.createObjectURL(file);
+    const fim = d => { URL.revokeObjectURL(url); res(d); };
+    if (file.type.startsWith('video/')) {
+      const v = document.createElement('video'); v.preload = 'metadata';
+      v.onloadedmetadata = () => fim({ w: v.videoWidth, h: v.videoHeight });
+      v.onerror = () => fim(null); v.src = url;
+    } else {
+      const i = new Image();
+      i.onload = () => fim({ w: i.naturalWidth, h: i.naturalHeight });
+      i.onerror = () => fim(null); i.src = url;
+    }
+  });
+}
+// devolve [texto, classe] sobre como vai ficar numa TV Full HD
+function qualidade(w, h) {
+  if (!w || !h) return null;
+  const formato = Math.abs(w / h - 16 / 9) > 0.06;
+  let q;
+  if (w >= 1920 && h >= 1080) q = ['Ótima para TV', 'st-ok'];
+  else if (w >= 1280 && h >= 720) q = ['Aceitável · pode ficar um pouco suave', 'st-warn'];
+  else q = ['Baixa resolução · vai ficar borrada', 'st-bad'];
+  if (formato) q = [q[0] + (h > w ? ' · vertical: aparece com bordas' : ' · não é 16:9: aparece com bordas'), q[1] === 'st-ok' ? 'st-warn' : q[1]];
+  return [`${w} × ${h} px · ${q[0]}`, q[1]];
+}
+$('upFiles').addEventListener('change', async () => {
+  const box = $('upCheck'); box.replaceChildren();
+  for (const f of $('upFiles').files) {
+    const d = await lerDimensoes(f), q = d && qualidade(d.w, d.h);
+    box.append(el('div', { class: q ? q[1] : '' }, (q ? (q[1] === 'st-ok' ? '✅ ' : q[1] === 'st-warn' ? '⚠️ ' : '❌ ') : '') + f.name + ' — ' + (q ? q[0] : 'não foi possível ler o tamanho')));
+  }
+});
+
 $('btnUpload').addEventListener('click', async () => {
   const files = [...$('upFiles').files];
   const box = $('upProgress'); box.replaceChildren();
@@ -377,20 +419,23 @@ $('btnUpload').addEventListener('click', async () => {
       const up = await sb.storage.from('midias').upload(path, f, { contentType: f.type, upsert: false });
       if (up.error) throw up.error;
       const duracao = isVideo ? await videoDuration(f) : dur;
+      const dim = await lerDimensoes(f);
       const ins = await sb.from('midias').insert({
         titulo: f.name.replace(/\.[^.]+$/, ''), tipo: isVideo ? 'video' : 'imagem', arquivo_path: path,
+        conteudo: dim ? { largura: dim.w, altura: dim.h, tamanho_bytes: f.size } : null,
         duracao_seg: duracao, destino_grupo_id: dest.grupo_id, destino_tv_id: dest.tv_id
       });
       if (ins.error) { await sb.storage.from('midias').remove([path]); throw ins.error; }
       line.textContent = '✅ ' + f.name;
     } catch (e) { line.textContent = '❌ ' + f.name + ' — ' + errText(e); line.className = 'st-bad'; }
   }
-  $('btnUpload').disabled = false; $('upFiles').value = '';
+  $('btnUpload').disabled = false; $('upFiles').value = ''; $('upCheck').replaceChildren();
   await loadAll();
 });
 
 $('wTipo').addEventListener('change', () => {
   $('wTextoBox').hidden = $('wTipo').value !== 'aviso';
+  $('wFonteBox').hidden = $('wTipo').value !== 'noticias';
   if (!$('wTitulo').value || $('wTitulo').dataset.auto) { $('wTitulo').value = $('wTipo').value === 'aviso' ? '' : TIPO[$('wTipo').value]; $('wTitulo').dataset.auto = '1'; }
 });
 $('wTitulo').addEventListener('input', () => delete $('wTitulo').dataset.auto);
@@ -399,7 +444,7 @@ $('btnWidget').addEventListener('click', async () => {
   if (tipo === 'aviso' && !texto) { msg('wMsg', 'Escreva o texto do aviso.', 'aviso'); return; }
   const dest = parseDestino($('wDestino').value);
   const { error } = await sb.from('midias').insert({
-    titulo, tipo, conteudo: tipo === 'aviso' ? { texto } : {}, duracao_seg: intOrNull($('wDur').value),
+    titulo, tipo, conteudo: tipo === 'aviso' ? { texto } : tipo === 'noticias' ? { fonte: $('wFonte').value } : {}, duracao_seg: intOrNull($('wDur').value),
     destino_grupo_id: dest.grupo_id, destino_tv_id: dest.tv_id
   });
   if (error) { msg('wMsg', 'Não foi possível adicionar: ' + errText(error), 'erro'); return; }
@@ -415,9 +460,16 @@ function renderLib() {
     let thumb;
     if (m.tipo === 'imagem' && url) thumb = el('img', { src: url, alt: '', loading: 'lazy' });
     else if (m.tipo === 'video' && url) thumb = el('video', { src: url + '#t=1', muted: true, preload: 'metadata' });
-    else thumb = el('span', null, m.tipo === 'aviso' ? (m.conteudo?.texto || '').slice(0, 90) : TIPO[m.tipo]);
+    else thumb = el('span', null, m.tipo === 'aviso' ? (m.conteudo?.texto || '').slice(0, 90)
+      : m.tipo === 'noticias' ? 'Notícias · ' + ({ ms: 'MS', brasil: 'Brasil', ambos: 'MS + Brasil' }[m.conteudo?.fonte || 'ms']) : TIPO[m.tipo]);
     const nProg = S.prog.filter(p => p.midia_id === m.id).length;
     const autor = S.perfis.find(p => p.id === m.criado_por);
+    // resolução: gravada no envio; para arquivos antigos, lida da miniatura
+    const resol = el('div', { class: 'row' });
+    const mostrarResol = (w, h) => { const q = qualidade(w, h); if (q) { resol.className = 'row ' + q[1]; resol.textContent = q[0]; } };
+    if (m.conteudo?.largura) mostrarResol(m.conteudo.largura, m.conteudo.altura);
+    else if (m.tipo === 'imagem' && thumb.tagName === 'IMG') thumb.addEventListener('load', () => mostrarResol(thumb.naturalWidth, thumb.naturalHeight));
+    else if (m.tipo === 'video' && thumb.tagName === 'VIDEO') thumb.addEventListener('loadedmetadata', () => mostrarResol(thumb.videoWidth, thumb.videoHeight));
     box.append(el('div', { class: 'item' },
       el('div', { class: 'thumb' }, thumb),
       el('div', { class: 'meta' },
@@ -425,6 +477,7 @@ function renderLib() {
         el('div', { class: 'row' }, el('span', { class: 'ct-chip' }, TIPO[m.tipo] || m.tipo),
           m.origem !== 'manual' ? el('span', { class: 'ct-chip' }, m.origem) : null,
           el('span', null, nProg + (nProg === 1 ? ' exibição' : ' exibições'))),
+        (m.tipo === 'imagem' || m.tipo === 'video') ? resol : null,
         el('div', { class: 'row' }, fmtDia(m.criado_em), autor ? ' · ' + (autor.nome || autor.email) : ''),
         el('div', { class: 'row' },
           el('button', { class: 'mini', type: 'button', onclick: () => novaExibicao(m) }, '+ Exibição'),

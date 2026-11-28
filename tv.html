@@ -56,6 +56,12 @@ body.playing:not(.mouse){cursor:none}
 .wx-days b{display:block;font-size:2.6vw;margin:.5vh 0}
 .wx-days span{display:block;font-size:4vw;line-height:1.2}
 
+.news{display:grid;gap:2.6vh}
+.news .n{border-left:.5vw solid var(--neon);padding:.4vh 0 .4vh 1.6vw}
+.news .t{font-size:2.7vw;font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.news .m{font-size:1.5vw;color:rgba(255,255,255,.75);margin-top:.6vh}
+.news-src{font-size:1.4vw;color:rgba(255,255,255,.6)}
+
 /* login */
 #login{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 80% 10%,#13914A 0%,var(--g700) 35%,var(--g900) 70%,var(--g950) 100%)}
 #login form{width:min(560px,90vw);background:#fff;color:#14202B;border-radius:18px;padding:36px 40px;display:grid;gap:16px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -209,7 +215,7 @@ function noAr(p, now = new Date()) {
   if (p.hora_inicio && hm < p.hora_inicio.slice(0, 5)) return false;
   if (p.hora_fim && hm >= p.hora_fim.slice(0, 5)) return false;
   const m = S.midias[p.midia_id];
-  return !!m && m.tipo !== 'noticias' && m.tipo !== 'pagina'; // notícias: aguardando a integração
+  return !!m && m.tipo !== 'pagina';
 }
 function playlist() {
   const vis = S.prog.filter(p => noAr(p));
@@ -270,6 +276,36 @@ async function telaClima() {
         el('div', { class: 'extra' }, 'Sensação ' + Math.round(d.current.apparent_temperature) + '° · Umidade ' + d.current.relative_humidity_2m + '% · Vento ' + Math.round(d.current.wind_speed_10m) + ' km/h'))),
     el('div', { class: 'wx-days' }, dias));
 }
+// notícias: noticias.json é atualizado pelo GitHub a cada 30 min (mesmo site, sem bloqueio)
+async function noticias() {
+  const c = lsGet('ctprice-tv-noticias', null);
+  if (c && Date.now() - c.em < 10 * 60e3) return c.d;
+  try {
+    const r = await fetch('noticias.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    const d = await r.json(); lsSet('ctprice-tv-noticias', { d, em: Date.now() }); return d;
+  } catch { return c ? c.d : null; }
+}
+const posNoticias = {};
+async function telaNoticias(m) {
+  const d = await noticias();
+  const fonte = m.conteudo?.fonte || 'ms';
+  const chaves = fonte === 'ambos' ? ['ms', 'brasil'] : [fonte];
+  let itens = [];
+  chaves.forEach(k => (d?.fontes?.[k]?.itens || []).forEach((it, i) => itens.push({ ...it, ordem: i, fonte: d.fontes[k].nome })));
+  itens.sort((a, b) => a.ordem - b.ordem);
+  if (!itens.length) return brandFrame('Notícias', el('h1', { class: 'title' }, 'Notícias indisponíveis no momento'));
+  // mostra 4 manchetes por vez e avança a cada exibição
+  const POR_TELA = 4, ini = (posNoticias[m.id] || 0) % itens.length;
+  posNoticias[m.id] = ini + POR_TELA;
+  const sel = Array.from({ length: Math.min(POR_TELA, itens.length) }, (_, i) => itens[(ini + i) % itens.length]);
+  const hora = d.atualizado_em ? new Date(d.atualizado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+  return brandFrame('Notícias · ' + (fonte === 'ambos' ? 'g1' : itens[0].fonte),
+    el('div', { class: 'news' }, sel.map(it => el('div', { class: 'n' },
+      el('div', { class: 't' }, it.titulo),
+      el('div', { class: 'm' }, it.fonte + (it.data ? ' · ' + new Date(it.data).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''))))),
+    hora ? el('div', { class: 'news-src' }, 'Fonte: g1.globo.com · atualizado às ' + hora) : null);
+}
 function telaOcioso() {
   const now = new Date();
   const msg = S.tv ? 'Nenhum conteúdo programado agora' : 'TV não escolhida';
@@ -310,6 +346,7 @@ async function exibir(p) {
   if (m.tipo === 'aviso') { trocar(telaAviso(m)); await sleep(dur); return true; }
   if (m.tipo === 'relogio') { trocar(telaRelogio()); await sleep(dur); return true; }
   if (m.tipo === 'clima') { trocar(await telaClima()); await sleep(dur); return true; }
+  if (m.tipo === 'noticias') { trocar(await telaNoticias(m)); await sleep(Math.max(dur, 15000)); return true; }
   return false;
 }
 async function loop() {
