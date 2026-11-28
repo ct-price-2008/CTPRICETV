@@ -32,7 +32,7 @@ jobs:
       - name: Montar a pasta do site
         run: |
           mkdir -p _site
-          cp -r *.html assets js _site/
+          cp -r *.html assets js _site/   # inclui player.html (endereço do Fully)
           [ -f .nojekyll ] && cp .nojekyll _site/ || true
           # o player compara este número e se recarrega sozinho quando muda
           echo "{\"v\":\"${GITHUB_SHA}\"}" > _site/versao.json
