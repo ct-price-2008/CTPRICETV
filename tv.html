@@ -169,7 +169,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.5';
+const VERSAO = 'player-1.6';
 const $ = id => document.getElementById(id);
 const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ctprice-tv-player-auth' } }); // login separado da central
 const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, idx: 0 };
@@ -565,7 +565,7 @@ async function iniciar() {
   if (!S.tvId) await escolherTv(); else await carregar();
   tempoReal(); ping(); manterTelaLigada();
   setInterval(ping, 60e3);
-  setInterval(carregar, 5 * 60e3);
+  setInterval(carregar, 2 * 60e3);   // confere a programação a cada 2 min (além do aviso em tempo real)
   loop();
 }
 
