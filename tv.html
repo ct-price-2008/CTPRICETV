@@ -55,6 +55,18 @@ body.playing{cursor:none}
 #login button:focus{outline:4px solid var(--neon);outline-offset:2px}
 #lgMsg{color:#B42318;font-weight:700;min-height:1.2em}
 
+/* escolher a TV */
+#escolha{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 80% 10%,#13914A 0%,var(--g700) 35%,var(--g900) 70%,var(--g950) 100%)}
+#escolha .box{width:min(900px,92vw);background:#fff;color:#14202B;border-radius:18px;padding:32px 36px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#escolha h1{margin:0 0 6px;font-size:28px;color:var(--g900);text-transform:uppercase}
+#escolha p{margin:0 0 18px;color:#5B6776}
+#escolha .lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;max-height:60vh;overflow:auto;padding:4px}
+#escolha .lista button{font:700 20px var(--font);text-align:left;padding:18px 20px;border:2px solid #CBD3DD;border-radius:12px;background:#fff;color:#14202B;cursor:pointer}
+#escolha .lista button small{display:block;font-weight:500;font-size:15px;color:#5B6776;margin-top:4px}
+#escolha .lista button:focus,#escolha .lista button:hover{outline:none;border-color:var(--g900);background:#E5F2EA}
+#escolha .lista button.atual{border-color:var(--g700)}
+#escolha .sair{margin-top:18px;font:600 15px var(--font);background:none;border:0;color:#5B6776;text-decoration:underline;cursor:pointer}
+
 /* status discreto no canto */
 #status{position:fixed;right:1vw;bottom:1vh;font-size:12px;color:rgba(255,255,255,.55);background:rgba(0,0,0,.35);padding:3px 8px;border-radius:6px;z-index:10;pointer-events:none}
 #status:empty{display:none}
@@ -73,6 +85,15 @@ body.playing{cursor:none}
   </form>
 </div>
 
+<div id="escolha" hidden>
+  <div class="box">
+    <h1>Qual é esta TV?</h1>
+    <p>Escolha com as setas do controle e aperte OK. Para trocar depois, aperte OK 5 vezes seguidas durante a exibição.</p>
+    <div class="lista" id="listaTvs"></div>
+    <button class="sair" type="button" id="btnSairConta">Sair desta conta</button>
+  </div>
+</div>
+
 <div id="stage"></div>
 <div id="status"></div>
 
@@ -84,8 +105,10 @@ body.playing{cursor:none}
 const VERSAO = 'player-1.0';
 const $ = id => document.getElementById(id);
 const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
-const S = { tv: null, config: null, prog: [], midias: {}, urls: {}, idx: 0, online: navigator.onLine };
-const LS_KEY = 'ctprice-tv-cache-v1';
+const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, idx: 0 };
+const LS_KEY = 'ctprice-tv-cache-v2';
+const LS_TV = 'ctprice-tv-id';
+try { S.tvId = localStorage.getItem(LS_TV); } catch {}
 
 // ---------- util ----------
 function el(tag, attrs, ...kids) {
@@ -133,27 +156,31 @@ async function limparCache() {
 // ---------- dados ----------
 async function carregar() {
   try {
-    const [tv, cfg, prog] = await Promise.all([
-      sb.from('tvs').select('*').eq('usuario_id', (await sb.auth.getUser()).data.user.id).maybeSingle(),
+    const [tv, gr, cfg, prog] = await Promise.all([
+      sb.from('tvs').select('*').eq('id', S.tvId).maybeSingle(),
+      sb.from('tv_grupos').select('grupo_id').eq('tv_id', S.tvId),
       sb.from('config').select('*').eq('id', 1).maybeSingle(),
       sb.from('programacao').select('*').order('prioridade', { ascending: false }).order('ordem').order('criado_em')
     ]);
-    if (tv.error || cfg.error || prog.error) throw (tv.error || cfg.error || prog.error);
-    if (!tv.data) { status('Este login não está ligado a nenhuma TV. Cadastre-o na central.'); S.tv = null; }
-    else S.tv = tv.data;
-    S.config = cfg.data; S.prog = prog.data || [];
+    const err = tv.error || gr.error || cfg.error || prog.error;
+    if (err) throw err;
+    if (!tv.data) { S.tv = null; escolherTv(); return; }
+    S.tv = tv.data; S.grupos = (gr.data || []).map(x => x.grupo_id);
+    S.config = cfg.data;
+    // só o que vale para esta TV: geral, do grupo dela ou dela
+    S.prog = (prog.data || []).filter(p => p.tv_id ? p.tv_id === S.tvId : p.grupo_id ? S.grupos.includes(p.grupo_id) : true);
     const ids = [...new Set(S.prog.map(p => p.midia_id))];
     const mid = ids.length ? await sb.from('midias').select('*').in('id', ids) : { data: [] };
     if (mid.error) throw mid.error;
     S.midias = Object.fromEntries(mid.data.map(m => [m.id, m]));
-    lsSet(LS_KEY, { tv: S.tv, config: S.config, prog: S.prog, midias: S.midias, em: Date.now() });
+    lsSet(LS_KEY, { tvId: S.tvId, tv: S.tv, config: S.config, prog: S.prog, midias: S.midias, em: Date.now() });
     // pré-carrega os arquivos para funcionar sem internet
     for (const m of Object.values(S.midias)) if (m.arquivo_path) await fileUrl(m.arquivo_path);
     limparCache();
     if (S.tv) status('');
   } catch (e) {
     const c = lsGet(LS_KEY, null);
-    if (c && !S.prog.length) Object.assign(S, { tv: c.tv, config: c.config, prog: c.prog, midias: c.midias });
+    if (c && c.tvId === S.tvId && !S.prog.length) Object.assign(S, { tv: c.tv, config: c.config, prog: c.prog, midias: c.midias });
     status('Sem conexão — exibindo a última programação salva');
   }
 }
@@ -232,7 +259,7 @@ async function telaClima() {
 }
 function telaOcioso() {
   const now = new Date();
-  const msg = S.tv ? 'Nenhum conteúdo programado agora' : 'Login sem TV cadastrada';
+  const msg = S.tv ? 'Nenhum conteúdo programado agora' : 'TV não escolhida';
   return brandFrame(S.tv ? S.tv.nome : null, el('div', { class: 'clock' }, el('div', { class: 'time', 'data-clock': '1' }, fmtHora(now)), el('div', { class: 'date' }, fmtDataLonga(now))), el('p', { class: 'text', style: 'font-size:2vw;opacity:.7' }, msg));
 }
 setInterval(() => { const h = fmtHora(new Date()); document.querySelectorAll('[data-clock]').forEach(e => { if (e.textContent !== h) e.textContent = h; }); }, 1000);
@@ -287,8 +314,8 @@ async function loop() {
 
 // ---------- vida da TV ----------
 async function ping() {
-  if (!navigator.onLine) return;
-  try { await sb.rpc('tv_ping', { p_info: { versao: VERSAO, tela: `${screen.width}x${screen.height}`, janela: `${innerWidth}x${innerHeight}`, ua: navigator.userAgent.slice(0, 200) } }); } catch {}
+  if (!navigator.onLine || !S.tvId) return;
+  try { await sb.rpc('tv_ping', { p_tv_id: S.tvId, p_info: { versao: VERSAO, tela: `${screen.width}x${screen.height}`, janela: `${innerWidth}x${innerHeight}`, ua: navigator.userAgent.slice(0, 200) } }); } catch {}
 }
 function tempoReal() {
   sb.channel('tv-' + Math.random().toString(36).slice(2))
@@ -305,12 +332,52 @@ addEventListener('offline', () => status('Sem conexão — exibindo a última pr
 // recarrega a página de madrugada para pegar novas versões do player
 setInterval(() => { const n = new Date(); if (n.getHours() === 3 && n.getMinutes() === 30 && navigator.onLine) location.reload(); }, 60e3);
 
+// ---------- escolher qual TV é este aparelho ----------
+let escolhendo = null;
+function escolherTv() {
+  if (escolhendo) return escolhendo;
+  escolhendo = new Promise(async res => {
+    const box = $('listaTvs'); box.replaceChildren(el('p', null, 'Carregando TVs…'));
+    $('escolha').hidden = false;
+    const { data, error } = await sb.from('tvs').select('id,nome,local,ativo').order('nome');
+    box.replaceChildren();
+    if (error) { box.append(el('p', null, 'Não foi possível carregar as TVs: ' + error.message)); }
+    const lista = (data || []).filter(t => t.ativo);
+    if (!lista.length && !error) box.append(el('p', null, 'Nenhuma TV cadastrada. Cadastre na central (aba TVs e grupos) e recarregue esta página.'));
+    for (const t of lista) {
+      const b = el('button', { type: 'button', class: t.id === S.tvId ? 'atual' : null }, t.nome, el('small', null, t.local || ' '));
+      b.addEventListener('click', async () => {
+        S.tvId = t.id; try { localStorage.setItem(LS_TV, t.id); } catch {}
+        $('escolha').hidden = true; escolhendo = null;
+        S.prog = []; S.idx = 0; status('Carregando…');
+        await carregar(); ping(); res();
+      });
+      box.append(b);
+    }
+    (box.querySelector('.atual') || box.querySelector('button'))?.focus();
+  });
+  return escolhendo;
+}
+$('btnSairConta').addEventListener('click', async () => {
+  try { localStorage.removeItem(LS_TV); } catch {}
+  lsSet(LS_KEY, null); await sb.auth.signOut(); location.reload();
+});
+// apertar OK (ou clicar) 5 vezes seguidas abre a escolha da TV
+(() => {
+  let n = 0, t;
+  const conta = () => { if (!$('escolha').hidden || !$('login').hidden) return; n++; clearTimeout(t); t = setTimeout(() => n = 0, 3000); if (n >= 5) { n = 0; escolherTv(); } };
+  addEventListener('keydown', e => { if (e.key === 'Enter' || e.keyCode === 23 || e.keyCode === 13) conta(); });
+  addEventListener('click', conta);
+})();
+
 async function iniciar() {
   $('login').hidden = true;
   status('Carregando…');
   const { data: perfil } = await sb.from('perfis').select('papel').maybeSingle();
-  if (perfil && perfil.papel !== 'tv') status('Atenção: este login não é de TV (papel: ' + (perfil.papel || 'sem acesso') + ')');
-  await carregar();
+  if (!perfil || !['tv','admin','editor'].includes(perfil.papel)) {
+    status(''); $('login').hidden = false; $('lgMsg').textContent = 'Este login não tem acesso às TVs. Peça a um administrador.'; await sb.auth.signOut(); return;
+  }
+  if (!S.tvId) await escolherTv(); else await carregar();
   tempoReal(); ping(); manterTelaLigada();
   setInterval(ping, 60e3);
   setInterval(carregar, 5 * 60e3);
@@ -327,10 +394,12 @@ $('formLogin').addEventListener('submit', async e => {
 });
 
 (async () => {
-  if (new URLSearchParams(location.search).has('sair')) { await sb.auth.signOut(); lsSet(LS_KEY, null); history.replaceState(null, '', location.pathname); }
+  const qs = new URLSearchParams(location.search);
+  if (qs.has('sair')) { await sb.auth.signOut(); lsSet(LS_KEY, null); try { localStorage.removeItem(LS_TV); } catch {} S.tvId = null; history.replaceState(null, '', location.pathname); }
+  if (qs.has('trocar')) { try { localStorage.removeItem(LS_TV); } catch {} S.tvId = null; history.replaceState(null, '', location.pathname); }
   const { data } = await sb.auth.getSession();
   if (data.session) iniciar();
-  else if (!navigator.onLine && lsGet(LS_KEY, null)) { Object.assign(S, lsGet(LS_KEY)); status('Sem conexão — exibindo a última programação salva'); loop(); }
+  else if (!navigator.onLine && lsGet(LS_KEY, null)?.tvId === S.tvId && S.tvId) { Object.assign(S, lsGet(LS_KEY)); status('Sem conexão — exibindo a última programação salva'); loop(); }
   else { $('login').hidden = false; $('lgEmail').focus(); }
 })();
 })();

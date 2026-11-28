@@ -169,12 +169,11 @@ textarea.ct-input{min-height:96px;resize:vertical}
     <article class="ct-card adm" id="tvFormCard">
       <div class="ct-card-head">
         <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M12 8v5M9.5 10.5h5"/></svg></span>
-        <div><h2 class="ct-card-title" id="tvFormTitulo">Nova TV</h2><p class="ct-card-sub">Cada TV entra com um login próprio.</p></div>
+        <div><h2 class="ct-card-title" id="tvFormTitulo">Nova TV</h2><p class="ct-card-sub">Cadastre cada tela e diga de quais grupos ela faz parte.</p></div>
       </div>
       <div class="ct-fields">
         <div class="ct-field"><label for="tvNome">Nome / código</label><input class="ct-input" id="tvNome" placeholder="Ex.: RECEPCAO-01"></div>
         <div class="ct-field"><label for="tvLocal">Local</label><input class="ct-input" id="tvLocal" placeholder="Ex.: Recepção térreo"></div>
-        <div class="ct-field span2"><label for="tvEmail">E-mail do login da TV</label><input class="ct-input" id="tvEmail" type="email" placeholder="Ex.: tv-recepcao01@ctpricems.com.br"></div>
         <div class="ct-field span2"><span class="ct-label">Grupos</span><div class="checks" id="tvGrupos"></div></div>
       </div>
       <div class="ct-actions">
@@ -182,7 +181,7 @@ textarea.ct-input{min-height:96px;resize:vertical}
         <button class="ct-btn" type="button" id="tvCancelar" hidden>Cancelar</button>
       </div>
       <div id="tvMsg" class="msg"></div>
-      <div class="ct-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Antes, crie o login da TV no Supabase (Autenticação → Usuários → Adicionar usuário, com "Confirmar automaticamente"). Aqui você só liga esse login à TV.</span></div>
+      <div class="ct-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Todas as TVs entram com o mesmo login de TV. Na primeira vez, o aparelho pergunta "Qual é esta TV?" e você escolhe com o controle. Para trocar depois, aperte OK 5 vezes seguidas na TV.</span></div>
     </article>
 
     <article class="ct-card adm">
@@ -203,7 +202,7 @@ textarea.ct-input{min-height:96px;resize:vertical}
         <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg></span>
         <div><h2 class="ct-card-title">TVs</h2><p class="ct-card-sub">Situação de cada tela. "Online" = deu sinal nos últimos 3 minutos.</p></div>
       </div>
-      <div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>TV</th><th>Local</th><th>Grupos</th><th>Login</th><th>Situação</th><th>Último sinal</th><th></th></tr></thead><tbody id="tvBody"></tbody></table></div>
+      <div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>TV</th><th>Local</th><th>Grupos</th><th>Tela</th><th>Situação</th><th>Último sinal</th><th></th></tr></thead><tbody id="tvBody"></tbody></table></div>
     </article>
   </section>
 
@@ -558,11 +557,10 @@ function renderTvs() {
   for (const t of S.tvs) {
     const online = t.visto_em && (Date.now() - new Date(t.visto_em)) < 3 * 60e3;
     const gr = S.tvGrupos.filter(x => x.tv_id === t.id).map(x => S.grupos.find(g => g.id === x.grupo_id)?.nome).filter(Boolean);
-    const login = S.perfis.find(p => p.id === t.usuario_id);
     body.append(el('tr', null,
       el('td', null, el('b', null, t.nome)), el('td', null, t.local || '—'),
       el('td', null, gr.length ? gr.map(n => el('span', { class: 'ct-chip', style: 'margin:0 4px 4px 0' }, n)) : '—'),
-      el('td', null, login?.email || (t.usuario_id ? 'ligado' : el('span', { class: 'st-warn' }, 'sem login'))),
+      el('td', null, t.info?.janela || '—'),
       el('td', { class: !t.ativo ? 'st-off' : online ? 'st-ok' : 'st-bad' }, !t.ativo ? 'desativada' : online ? '● online' : '● offline'),
       el('td', null, fmtData(t.visto_em)),
       el('td', null, isAdmin() ? [el('button', { class: 'mini', type: 'button', onclick: () => editarTv(t) }, 'Editar'), ' ', confirmBtn('Remover', () => removerTv(t))] : null)
@@ -573,25 +571,16 @@ function editarTv(t) {
   tvEditId = t.id;
   $('tvFormTitulo').textContent = 'Editar TV';
   $('tvNome').value = t.nome; $('tvLocal').value = t.local || '';
-  $('tvEmail').value = S.perfis.find(p => p.id === t.usuario_id)?.email || '';
   $('tvCancelar').hidden = false;
   renderTvs();
   $('tvFormCard').scrollIntoView({ behavior: 'smooth' });
 }
-function limparTvForm() { tvEditId = null; $('tvFormTitulo').textContent = 'Nova TV'; $('tvNome').value = $('tvLocal').value = $('tvEmail').value = ''; $('tvCancelar').hidden = true; renderTvs(); }
+function limparTvForm() { tvEditId = null; $('tvFormTitulo').textContent = 'Nova TV'; $('tvNome').value = $('tvLocal').value = ''; $('tvCancelar').hidden = true; renderTvs(); }
 $('tvCancelar').addEventListener('click', limparTvForm);
 $('tvSalvar').addEventListener('click', async () => {
-  const nome = $('tvNome').value.trim().toUpperCase(), local = $('tvLocal').value.trim(), email = $('tvEmail').value.trim().toLowerCase();
+  const nome = $('tvNome').value.trim().toUpperCase(), local = $('tvLocal').value.trim();
   if (!nome) { msg('tvMsg', 'Informe o nome da TV.', 'aviso'); return; }
-  let usuario_id = null;
-  if (email) {
-    const p = S.perfis.find(x => (x.email || '').toLowerCase() === email);
-    if (!p) { msg('tvMsg', 'Esse e-mail não existe no Supabase. Crie o usuário primeiro (Autenticação → Usuários).', 'erro'); return; }
-    if (p.papel && p.papel !== 'tv') { msg('tvMsg', `Esse e-mail é de um ${p.papel} da equipe. Use um login exclusivo para a TV.`, 'erro'); return; }
-    usuario_id = p.id;
-    if (p.papel !== 'tv') { const r = await sb.from('perfis').update({ papel: 'tv' }).eq('id', p.id); if (r.error) { msg('tvMsg', errText(r.error), 'erro'); return; } }
-  }
-  const row = { nome, local: local || null, usuario_id };
+  const row = { nome, local: local || null };
   const r = tvEditId ? await sb.from('tvs').update(row).eq('id', tvEditId).select().single() : await sb.from('tvs').insert(row).select().single();
   if (r.error) { msg('tvMsg', 'Erro ao salvar: ' + errText(r.error), 'erro'); return; }
   const tvId = r.data.id;
