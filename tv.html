@@ -10,7 +10,7 @@
 :root{--g950:#03361B;--g900:#05471F;--g700:#0A6E35;--neon:#39E26B;--font:"Inter",system-ui,Roboto,Arial,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#000;color:#fff;font-family:var(--font);overflow:hidden}
-body.playing{cursor:none}
+body.playing:not(.mouse){cursor:none}
 [hidden]{display:none!important}
 
 /* palco */
@@ -104,7 +104,7 @@ body.playing{cursor:none}
 'use strict';
 const VERSAO = 'player-1.0';
 const $ = id => document.getElementById(id);
-const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
+const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ctprice-tv-player-auth' } }); // login separado da central
 const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, idx: 0 };
 const LS_KEY = 'ctprice-tv-cache-v2';
 const LS_TV = 'ctprice-tv-id';
@@ -362,6 +362,8 @@ $('btnSairConta').addEventListener('click', async () => {
   try { localStorage.removeItem(LS_TV); } catch {}
   lsSet(LS_KEY, null); await sb.auth.signOut(); location.reload();
 });
+// mouse aparece ao mexer e some depois de 3 s parado
+(() => { let t; addEventListener('mousemove', () => { document.body.classList.add('mouse'); clearTimeout(t); t = setTimeout(() => document.body.classList.remove('mouse'), 3000); }); })();
 // apertar OK (ou clicar) 5 vezes seguidas abre a escolha da TV
 (() => {
   let n = 0, t;
