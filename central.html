@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Central das TVs | CT Price</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/ctprice.css">
+<style>
+.span2{grid-column:1/-1}
+.ct-nav .who{margin-left:auto;display:flex;align-items:center;gap:12px;color:#fff;font-size:14px;white-space:nowrap;padding-left:16px}
+.ct-nav .who button{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;padding:6px 14px;font:600 14px var(--ct-font);cursor:pointer}
+.login{max-width:460px;margin:40px auto}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.lib .item{border:1px solid var(--ct-line);border-radius:12px;overflow:hidden;background:var(--ct-bg);display:flex;flex-direction:column}
+.lib .thumb{aspect-ratio:16/9;background:#0b1f14;display:grid;place-items:center;color:#cfe;font-weight:700;font-size:14px;text-align:center;padding:6px}
+.lib .thumb img,.lib .thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.lib .meta{padding:10px 12px;display:grid;gap:6px;font-size:13px}
+.lib .meta b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib .meta .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--ct-muted)}
+.mini{font:600 13px var(--ct-font);border:1px solid var(--ct-field-line);background:var(--ct-card);color:var(--ct-ink);border-radius:8px;padding:5px 12px;cursor:pointer}
+.mini:hover{border-color:var(--ct-green-700);background:var(--ct-mint)}
+.mini.danger{color:var(--ct-bad);border-color:var(--ct-bad)}
+.dias{display:flex;gap:6px;flex-wrap:wrap}
+.dias label{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--ct-field-line);border-radius:8px;cursor:pointer;font-weight:700;margin:0}
+.dias input{position:absolute;opacity:0;pointer-events:none}
+.dias label:has(input:checked){background:var(--ct-green-900);color:#fff;border-color:var(--ct-green-900)}
+.checks{display:flex;gap:8px 18px;flex-wrap:wrap}
+.checks label{display:flex;gap:8px;align-items:center;font-weight:500;margin:0}
+.st-ok{color:var(--ct-ok);font-weight:700}.st-off{color:var(--ct-muted);font-weight:700}.st-bad{color:var(--ct-bad);font-weight:700}.st-warn{color:var(--ct-warn);font-weight:700}
+.msg{margin-top:14px}
+textarea.ct-input{min-height:96px;resize:vertical}
+.progress{display:grid;gap:4px;margin-top:12px;font-size:14px}
+</style>
+</head>
+<body>
+
+<header class="ct-header"><img src="assets/ct-header.jpg" alt="CT Price Organização Contábil"></header>
+
+<nav class="ct-nav" role="tablist" aria-label="Seções da central" id="nav" hidden>
+  <button class="ct-tab" role="tab" id="tb-conteudo" data-tab="conteudo" aria-controls="tab-conteudo" aria-selected="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Conteúdo</button>
+  <button class="ct-tab" role="tab" id="tb-programacao" data-tab="programacao" aria-controls="tab-programacao" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Programação</button>
+  <button class="ct-tab" role="tab" id="tb-tvs" data-tab="tvs" aria-controls="tab-tvs" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>TVs e grupos</button>
+  <button class="ct-tab adm" role="tab" id="tb-equipe" data-tab="equipe" aria-controls="tab-equipe" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg>Equipe</button>
+  <button class="ct-tab adm" role="tab" id="tb-config" data-tab="config" aria-controls="tab-config" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Configurações</button>
+  <div class="who"><span id="whoName"></span><button type="button" id="btnSair">Sair</button></div>
+</nav>
+
+<main class="ct-main">
+
+  <!-- ================= LOGIN ================= -->
+  <section id="view-login">
+    <article class="ct-card login">
+      <div class="ct-card-head">
+        <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+        <div><h2 class="ct-card-title">Central das TVs</h2><p class="ct-card-sub">Entre com o seu usuário da equipe.</p></div>
+      </div>
+      <form id="formLogin">
+        <div class="ct-fields" style="grid-template-columns:1fr">
+          <div class="ct-field"><label for="lgEmail">E-mail</label><input class="ct-input" id="lgEmail" type="email" autocomplete="username" required></div>
+          <div class="ct-field"><label for="lgSenha">Senha</label><input class="ct-input" id="lgSenha" type="password" autocomplete="current-password" required></div>
+        </div>
+        <div class="ct-actions"><button class="ct-btn ct-btn--primary" type="submit" id="btnEntrar">Entrar</button></div>
+      </form>
+      <div id="lgMsg" class="msg"></div>
+    </article>
+  </section>
+
+  <!-- ================= CONTEÚDO ================= -->
+  <section class="ct-grid" id="tab-conteudo" role="tabpanel" aria-labelledby="tb-conteudo" hidden>
+    <article class="ct-card">
+      <div class="ct-card-head">
+        <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg></span>
+        <div><h2 class="ct-card-title">Enviar imagens e vídeos</h2><p class="ct-card-sub">Cada arquivo já entra na programação com o tempo e a validade padrão.</p></div>
+      </div>
+      <div class="ct-fields">
+        <div class="ct-field span2"><label for="upFiles">Arquivos (PNG, JPG, GIF, WEBP, MP4, WEBM · até 50 MB)</label>
+          <input class="ct-input" id="upFiles" type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/webm"></div>
+        <div class="ct-field"><label for="upDestino">Onde passa</label><select class="ct-select destino" id="upDestino"></select></div>
+        <div class="ct-field"><label for="upDur">Tempo na tela (seg)</label><input class="ct-input num" id="upDur" inputmode="numeric" placeholder="padrão"></div>
+      </div>
+      <div class="ct-actions"><button class="ct-btn ct-btn--primary" type="button" id="btnUpload">Enviar</button></div>
+      <div id="upProgress" class="progress"></div>
+      <div class="ct-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Vídeos usam a própria duração. Imagens usam o tempo informado ou o padrão das Configurações. Tudo pode ser ajustado depois na aba Programação.</span></div>
+    </article>
+
+    <article class="ct-card">
+      <div class="ct-card-head">
+        <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg></span>
+        <div><h2 class="ct-card-title">Aviso ou widget</h2><p class="ct-card-sub">Texto de aviso, relógio, clima ou notícias.</p></div>
+      </div>
+      <div class="ct-fields">
+        <div class="ct-field"><label for="wTipo">Tipo</label>
+          <select class="ct-select" id="wTipo">
+            <option value="aviso">Aviso de texto</option>
+            <option value="relogio">Relógio e data</option>
+            <option value="clima">Clima (Campo Grande/MS)</option>
+            <option value="noticias">Notícias</option>
+          </select></div>
+        <div class="ct-field"><label for="wTitulo">Título</label><input class="ct-input" id="wTitulo" placeholder="Ex.: Reunião geral sexta"></div>
+        <div class="ct-field span2" id="wTextoBox"><label for="wTexto">Texto do aviso</label><textarea class="ct-input" id="wTexto" placeholder="Escreva o aviso que vai aparecer na TV"></textarea></div>
+        <div class="ct-field"><label for="wDestino">Onde passa</label><select class="ct-select destino" id="wDestino"></select></div>
+        <div class="ct-field"><label for="wDur">Tempo na tela (seg)</label><input class="ct-input num" id="wDur" inputmode="numeric" placeholder="padrão"></div>
+      </div>
+      <div class="ct-actions"><button class="ct-btn ct-btn--primary" type="button" id="btnWidget">Adicionar</button></div>
+      <div id="wMsg" class="msg"></div>
+    </article>
+
+    <article class="ct-card span2">
+      <div class="ct-card-head">
+        <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+        <div><h2 class="ct-card-title">Biblioteca</h2><p class="ct-card-sub">Tudo o que já foi cadastrado. Remover apaga também da programação.</p></div>
+      </div>
+      <div id="libList" class="lib"></div>
+    </article>
+  </section>
+
+  <!-- ================= PROGRAMAÇÃO ================= -->
+  <section class="ct-grid" id="tab-programacao" role="tabpanel" aria-labelledby="tb-programacao" hidden>
+    <article class="ct-card span2" id="progEditCard" hidden>
+      <div class="ct-card-head">
+        <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span>
+        <div><h2 class="ct-card-title">Editar exibição</h2><p class="ct-card-sub" id="peTitulo"></p></div>
+      </div>
+      <div class="ct-fields">
+        <div class="ct-field"><label for="peDestino">Onde passa</label><select class="ct-select destino" id="peDestino"></select></div>
+        <div class="ct-field"><label for="peDur">Tempo na tela (seg)</label><input class="ct-input num" id="peDur" inputmode="numeric" placeholder="automático"></div>
+        <div class="ct-field"><label for="peOrdem">Ordem</label><input class="ct-input num" id="peOrdem" inputmode="numeric"></div>
+        <div class="ct-field"><label for="pePrio">Prioridade</label><select class="ct-select" id="pePrio"><option value="0">Normal</option><option value="1">Urgente (fura a fila)</option></select></div>
+        <div class="ct-field"><label for="peIni">Começa em</label><input class="ct-input" id="peIni" type="datetime-local"></div>
+        <div class="ct-field"><label for="peFim">Validade (termina em)</label><input class="ct-input" id="peFim" type="datetime-local"></div>
+        <div class="ct-field"><label for="peHi">Das (horário)</label><input class="ct-input" id="peHi" type="time"></div>
+        <div class="ct-field"><label for="peHf">Até (horário)</label><input class="ct-input" id="peHf" type="time"></div>
+        <div class="ct-field span2"><span class="ct-label">Dias da semana</span><div class="dias" id="peDias"></div></div>
+        <div class="ct-field"><label for="peAtivo">Situação</label><select class="ct-select" id="peAtivo"><option value="true">Ativo</option><option value="false">Pausado</option></select></div>
+      </div>
+      <div class="ct-actions">
+        <button class="ct-btn ct-btn--primary" type="button" id="peSalvar">Salvar</button>
+        <button class="ct-btn" type="button" id="peCancelar">Cancelar</button>
+        <button class="ct-btn" type="button" id="peRemover" style="color:var(--ct-bad)">Remover exibição</button>
+      </div>
+      <div id="peMsg" class="msg"></div>
+    </article>
+
+    <article class="ct-card span2">
+      <div class="ct-card-head">
+        <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
+        <div><h2 class="ct-card-title">Programação</h2><p class="ct-card-sub">O que passa, onde e quando. Clique em Editar para ajustar.</p></div>
+      </div>
+      <div class="ct-fields">
+        <div class="ct-field"><label for="pfDestino">Filtrar por TV / grupo</label><select class="ct-select" id="pfDestino"></select></div>
+        <div class="ct-field"><label for="pfStatus">Situação</label><select class="ct-select" id="pfStatus">
+          <option value="">Todas</option><option value="no ar">No ar agora</option><option value="agendado">Agendado</option><option value="fora do horário">Fora do horário</option><option value="pausado">Pausado</option><option value="vencido">Vencido</option></select></div>
+      </div>
+      <div class="ct-table-wrap"><table class="ct-table"><thead><tr>
+        <th>Ordem</th><th>Conteúdo</th><th>Onde</th><th class="n">Tempo</th><th>Dias</th><th>Horário</th><th>Validade</th><th>Situação</th><th></th>
+      </tr></thead><tbody id="progBody"></tbody></table></div>
+    </article>
+  </section>
+
+  <!-- ================= TVs E GRUPOS ================= -->
+  <section class="ct-grid" id="tab-tvs" role="tabpanel" aria-labelledby="tb-tvs" hidden>
+    <article class="ct-card adm" id="tvFormCard">
+      <div class="ct-card-head">
+        <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M12 8v5M9.5 10.5h5"/></svg></span>
+        <div><h2 class="ct-card-title" id="tvFormTitulo">Nova TV</h2><p class="ct-card-sub">Cada TV entra com um login próprio.</p></div>
+      </div>
+      <div class="ct-fields">
+        <div class="ct-field"><label for="tvNome">Nome / código</label><input class="ct-input" id="tvNome" placeholder="Ex.: RECEPCAO-01"></div>
+        <div class="ct-field"><label for="tvLocal">Local</label><input class="ct-input" id="tvLocal" placeholder="Ex.: Recepção térreo"></div>
+        <div class="ct-field span2"><label for="tvEmail">E-mail do login da TV</label><input class="ct-input" id="tvEmail" type="email" placeholder="Ex.: tv-recepcao01@ctpricems.com.br"></div>
+        <div class="ct-field span2"><span class="ct-label">Grupos</span><div class="checks" id="tvGrupos"></div></div>
+      </div>
+      <div class="ct-actions">
+        <button class="ct-btn ct-btn--primary" type="button" id="tvSalvar">Salvar TV</button>
+        <button class="ct-btn" type="button" id="tvCancelar" hidden>Cancelar</button>
+      </div>
+      <div id="tvMsg" class="msg"></div>
+      <div class="ct-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Antes, crie o login da TV no Supabase (Autenticação → Usuários → Adicionar usuário, com "Confirmar automaticamente"). Aqui você só liga esse login à TV.</span></div>
+    </article>
+
+    <article class="ct-card adm">
+      <div class="ct-card-head">
+        <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/></svg></span>
+        <div><h2 class="ct-card-title">Grupos</h2><p class="ct-card-sub">TVs do mesmo grupo passam o mesmo conteúdo.</p></div>
+      </div>
+      <div class="ct-inline">
+        <div class="ct-field"><label for="grNome">Novo grupo</label><input class="ct-input" id="grNome" placeholder="Ex.: Filial, Salas de reunião"></div>
+        <button class="ct-btn ct-btn--primary ct-btn--fit" type="button" id="grAdd">Criar</button>
+      </div>
+      <div class="ct-table-wrap" style="margin-top:18px"><table class="ct-table"><thead><tr><th>Grupo</th><th class="n">TVs</th><th></th></tr></thead><tbody id="grBody"></tbody></table></div>
+      <div id="grMsg" class="msg"></div>
+    </article>
+
+    <article class="ct-card span2">
+      <div class="ct-card-head">
+        <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg></span>
+        <div><h2 class="ct-card-title">TVs</h2><p class="ct-card-sub">Situação de cada tela. "Online" = deu sinal nos últimos 3 minutos.</p></div>
+      </div>
+      <div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>TV</th><th>Local</th><th>Grupos</th><th>Login</th><th>Situação</th><th>Último sinal</th><th></th></tr></thead><tbody id="tvBody"></tbody></table></div>
+    </article>
+  </section>
+
+  <!-- ================= EQUIPE ================= -->
+  <section class="ct-grid" id="tab-equipe" role="tabpanel" aria-labelledby="tb-equipe" hidden>
+    <article class="ct-card span2">
+      <div class="ct-card-head">
+        <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/></svg></span>
+        <div><h2 class="ct-card-title">Usuários e papéis</h2><p class="ct-card-sub">Admin gerencia tudo · Editor sobe e agenda conteúdo · TV só exibe.</p></div>
+      </div>
+      <div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>E-mail</th><th>Nome</th><th>Papel</th><th>Criado em</th></tr></thead><tbody id="eqBody"></tbody></table></div>
+      <div id="eqMsg" class="msg"></div>
+      <div class="ct-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Para incluir alguém: crie o usuário no Supabase (Autenticação → Usuários → Adicionar usuário). Ele aparece aqui sem acesso; escolha o papel.</span></div>
+    </article>
+  </section>
+
+  <!-- ================= CONFIGURAÇÕES ================= -->
+  <section class="ct-grid" id="tab-config" role="tabpanel" aria-labelledby="tb-config" hidden>
+    <article class="ct-card">
+      <div class="ct-card-head">
+        <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span>
+        <div><h2 class="ct-card-title">Padrões automáticos</h2><p class="ct-card-sub">Usados quando um conteúdo entra sem tempo ou validade.</p></div>
+      </div>
+      <div class="ct-fields">
+        <div class="ct-field"><label for="cfDur">Tempo padrão de imagem (seg)</label><input class="ct-input num" id="cfDur" inputmode="numeric"></div>
+        <div class="ct-field"><label for="cfVal">Validade padrão (dias)</label><input class="ct-input num" id="cfVal" inputmode="numeric"></div>
+      </div>
+      <div class="ct-actions"><button class="ct-btn ct-btn--primary" type="button" id="cfSalvar">Salvar</button></div>
+      <div id="cfMsg" class="msg"></div>
+    </article>
+    <article class="ct-card">
+      <div class="ct-card-head">
+        <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 10 4 4 0 0 1 18 18z"/></svg></span>
+        <div><h2 class="ct-card-title">Clima</h2><p class="ct-card-sub">Local usado no widget de clima.</p></div>
+      </div>
+      <div class="ct-fields">
+        <div class="ct-field span2"><label for="cfCidade">Cidade</label><input class="ct-input" id="cfCidade"></div>
+        <div class="ct-field"><label for="cfLat">Latitude</label><input class="ct-input num" id="cfLat"></div>
+        <div class="ct-field"><label for="cfLon">Longitude</label><input class="ct-input num" id="cfLon"></div>
+      </div>
+      <div class="ct-actions"><button class="ct-btn ct-btn--primary" type="button" id="cfSalvar2">Salvar</button></div>
+      <div id="cfMsg2" class="msg"></div>
+    </article>
+  </section>
+</main>
+<footer class="ct-foot">CT Price Organização Contábil · Campo Grande/MS</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script>
+(() => {
+'use strict';
+const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey);
+const $ = id => document.getElementById(id);
+const S = { me:null, perfil:null, grupos:[], tvs:[], tvGrupos:[], midias:[], prog:[], perfis:[], config:null, thumbs:{} };
+const DIAS = ['D','S','T','Q','Q','S','S'];
+const DIAS_NOME = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const TIPO = { imagem:'Imagem', video:'Vídeo', aviso:'Aviso', relogio:'Relógio', clima:'Clima', noticias:'Notícias', pagina:'Página' };
+
+// ---------- helpers ----------
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+function msg(box, text, kind = 'info') {
+  const b = typeof box === 'string' ? $(box) : box;
+  b.replaceChildren();
+  if (!text) return;
+  b.append(el('div', { class: kind === 'erro' ? 'ct-alert' : kind === 'aviso' ? 'ct-warn' : 'ct-info' }, el('span', null, text)));
+  if (kind !== 'erro') setTimeout(() => { if (b.textContent.includes(text)) b.replaceChildren(); }, 5000);
+}
+const fmtData = d => d ? new Date(d).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '—';
+const fmtDia = d => d ? new Date(d).toLocaleDateString('pt-BR') : '—';
+const toLocalInput = d => { if (!d) return ''; const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0,16); };
+const fromLocalInput = v => v ? new Date(v).toISOString() : null;
+const intOrNull = v => { const n = parseInt(String(v).replace(/\D/g,''), 10); return Number.isFinite(n) && n > 0 ? n : null; };
+const isAdmin = () => S.perfil?.papel === 'admin';
+function errText(e) { return (e && (e.message || e.error_description)) || String(e); }
+
+// botão que pede um segundo clique para confirmar
+function confirmBtn(label, onConfirm, cls = 'mini danger') {
+  const b = el('button', { class: cls, type: 'button' }, label);
+  let armed = false, t;
+  b.addEventListener('click', async () => {
+    if (!armed) { armed = true; b.textContent = 'Confirmar?'; t = setTimeout(() => { armed = false; b.textContent = label; }, 3000); return; }
+    clearTimeout(t); b.disabled = true; await onConfirm();
+  });
+  return b;
+}
+
+// ---------- destino (onde passa) ----------
+function destinoLabel(grupoId, tvId) {
+  if (tvId) return 'TV: ' + (S.tvs.find(t => t.id === tvId)?.nome || '?');
+  if (grupoId) return 'Grupo: ' + (S.grupos.find(g => g.id === grupoId)?.nome || '?');
+  return 'Todas as TVs';
+}
+function fillDestinos() {
+  document.querySelectorAll('select.destino').forEach(sel => {
+    const cur = sel.value;
+    sel.replaceChildren(el('option', { value: '' }, 'Todas as TVs'));
+    if (S.grupos.length) sel.append(el('optgroup', { label: 'Grupos' }, S.grupos.map(g => el('option', { value: 'g:' + g.id }, g.nome))));
+    if (S.tvs.length) sel.append(el('optgroup', { label: 'TV específica' }, S.tvs.map(t => el('option', { value: 't:' + t.id }, t.nome))));
+    sel.value = cur;
+  });
+  const f = $('pfDestino'), cur = f.value;
+  f.replaceChildren(el('option', { value: '*' }, 'Tudo'), el('option', { value: '' }, 'Todas as TVs (geral)'));
+  if (S.grupos.length) f.append(el('optgroup', { label: 'Grupos' }, S.grupos.map(g => el('option', { value: 'g:' + g.id }, g.nome))));
+  if (S.tvs.length) f.append(el('optgroup', { label: 'O que passa na TV' }, S.tvs.map(t => el('option', { value: 'v:' + t.id }, t.nome))));
+  f.value = cur || '*';
+}
+function parseDestino(v) {
+  return { grupo_id: v.startsWith('g:') ? v.slice(2) : null, tv_id: v.startsWith('t:') ? v.slice(2) : null };
+}
+
+// ---------- carregar dados ----------
+async function loadAll() {
+  const q = await Promise.all([
+    sb.from('grupos').select('*').order('nome'),
+    sb.from('tvs').select('*').order('nome'),
+    sb.from('tv_grupos').select('*'),
+    sb.from('midias').select('*').order('criado_em', { ascending: false }),
+    sb.from('programacao').select('*').order('prioridade', { ascending: false }).order('ordem').order('criado_em'),
+    sb.from('config').select('*').eq('id', 1).maybeSingle(),
+    isAdmin() ? sb.from('perfis').select('*').order('criado_em') : Promise.resolve({ data: [] })
+  ]);
+  const err = q.find(r => r.error);
+  if (err) throw err.error;
+  [S.grupos, S.tvs, S.tvGrupos, S.midias, S.prog] = q.slice(0,5).map(r => r.data || []);
+  S.config = q[5].data; S.perfis = q[6].data || [];
+  await loadThumbs();
+  renderAll();
+}
+async function loadThumbs() {
+  const paths = S.midias.filter(m => m.arquivo_path && !S.thumbs[m.arquivo_path]).map(m => m.arquivo_path);
+  if (!paths.length) return;
+  const { data } = await sb.storage.from('midias').createSignedUrls(paths, 3600);
+  (data || []).forEach(d => { if (d.signedUrl) S.thumbs[d.path] = d.signedUrl; });
+}
+function renderAll() { fillDestinos(); renderLib(); renderProg(); renderTvs(); renderGrupos(); renderEquipe(); renderConfig(); }
+
+// ---------- CONTEÚDO ----------
+function videoDuration(file) {
+  return new Promise(res => {
+    const v = document.createElement('video'); v.preload = 'metadata';
+    const url = URL.createObjectURL(file);
+    v.onloadedmetadata = () => { URL.revokeObjectURL(url); res(Math.max(1, Math.round(v.duration || 0)) || null); };
+    v.onerror = () => { URL.revokeObjectURL(url); res(null); };
+    v.src = url;
+  });
+}
+$('btnUpload').addEventListener('click', async () => {
+  const files = [...$('upFiles').files];
+  const box = $('upProgress'); box.replaceChildren();
+  if (!files.length) { msg(box, 'Escolha pelo menos um arquivo.', 'aviso'); return; }
+  const dest = parseDestino($('upDestino').value);
+  const dur = intOrNull($('upDur').value);
+  $('btnUpload').disabled = true;
+  for (const f of files) {
+    const line = el('div', null, '⏳ ' + f.name); box.append(line);
+    try {
+      if (f.size > 50 * 1024 * 1024) throw new Error('arquivo maior que 50 MB');
+      const isVideo = f.type.startsWith('video/');
+      const ext = (f.name.split('.').pop() || (isVideo ? 'mp4' : 'png')).toLowerCase();
+      const path = `${new Date().toISOString().slice(0,7)}/${crypto.randomUUID()}.${ext}`;
+      const up = await sb.storage.from('midias').upload(path, f, { contentType: f.type, upsert: false });
+      if (up.error) throw up.error;
+      const duracao = isVideo ? await videoDuration(f) : dur;
+      const ins = await sb.from('midias').insert({
+        titulo: f.name.replace(/\.[^.]+$/, ''), tipo: isVideo ? 'video' : 'imagem', arquivo_path: path,
+        duracao_seg: duracao, destino_grupo_id: dest.grupo_id, destino_tv_id: dest.tv_id
+      });
+      if (ins.error) { await sb.storage.from('midias').remove([path]); throw ins.error; }
+      line.textContent = '✅ ' + f.name;
+    } catch (e) { line.textContent = '❌ ' + f.name + ' — ' + errText(e); line.className = 'st-bad'; }
+  }
+  $('btnUpload').disabled = false; $('upFiles').value = '';
+  await loadAll();
+});
+
+$('wTipo').addEventListener('change', () => {
+  $('wTextoBox').hidden = $('wTipo').value !== 'aviso';
+  if (!$('wTitulo').value || $('wTitulo').dataset.auto) { $('wTitulo').value = $('wTipo').value === 'aviso' ? '' : TIPO[$('wTipo').value]; $('wTitulo').dataset.auto = '1'; }
+});
+$('wTitulo').addEventListener('input', () => delete $('wTitulo').dataset.auto);
+$('btnWidget').addEventListener('click', async () => {
+  const tipo = $('wTipo').value, titulo = $('wTitulo').value.trim() || TIPO[tipo], texto = $('wTexto').value.trim();
+  if (tipo === 'aviso' && !texto) { msg('wMsg', 'Escreva o texto do aviso.', 'aviso'); return; }
+  const dest = parseDestino($('wDestino').value);
+  const { error } = await sb.from('midias').insert({
+    titulo, tipo, conteudo: tipo === 'aviso' ? { texto } : {}, duracao_seg: intOrNull($('wDur').value),
+    destino_grupo_id: dest.grupo_id, destino_tv_id: dest.tv_id
+  });
+  if (error) { msg('wMsg', 'Não foi possível adicionar: ' + errText(error), 'erro'); return; }
+  $('wTexto').value = ''; $('wTitulo').value = ''; msg('wMsg', 'Adicionado e já na programação.');
+  await loadAll();
+});
+
+function renderLib() {
+  const box = $('libList'); box.replaceChildren();
+  if (!S.midias.length) { box.append(el('p', { class: 'ct-card-sub' }, 'Nada cadastrado ainda. Envie a primeira imagem ao lado.')); return; }
+  for (const m of S.midias) {
+    const url = m.arquivo_path && S.thumbs[m.arquivo_path];
+    let thumb;
+    if (m.tipo === 'imagem' && url) thumb = el('img', { src: url, alt: '', loading: 'lazy' });
+    else if (m.tipo === 'video' && url) thumb = el('video', { src: url + '#t=1', muted: true, preload: 'metadata' });
+    else thumb = el('span', null, m.tipo === 'aviso' ? (m.conteudo?.texto || '').slice(0, 90) : TIPO[m.tipo]);
+    const nProg = S.prog.filter(p => p.midia_id === m.id).length;
+    const autor = S.perfis.find(p => p.id === m.criado_por);
+    box.append(el('div', { class: 'item' },
+      el('div', { class: 'thumb' }, thumb),
+      el('div', { class: 'meta' },
+        el('b', { title: m.titulo }, m.titulo),
+        el('div', { class: 'row' }, el('span', { class: 'ct-chip' }, TIPO[m.tipo] || m.tipo),
+          m.origem !== 'manual' ? el('span', { class: 'ct-chip' }, m.origem) : null,
+          el('span', null, nProg + (nProg === 1 ? ' exibição' : ' exibições'))),
+        el('div', { class: 'row' }, fmtDia(m.criado_em), autor ? ' · ' + (autor.nome || autor.email) : ''),
+        el('div', { class: 'row' },
+          el('button', { class: 'mini', type: 'button', onclick: () => novaExibicao(m) }, '+ Exibição'),
+          confirmBtn('Remover', () => removerMidia(m))))
+    ));
+  }
+}
+async function removerMidia(m) {
+  const { error } = await sb.from('midias').delete().eq('id', m.id);
+  if (error) { msg('upProgress', 'Erro ao remover: ' + errText(error), 'erro'); return; }
+  if (m.arquivo_path) await sb.storage.from('midias').remove([m.arquivo_path]);
+  await loadAll();
+}
+async function novaExibicao(m) {
+  const { data, error } = await sb.from('programacao').insert({
+    midia_id: m.id, duracao_seg: m.tipo === 'video' ? m.duracao_seg : (m.duracao_seg || S.config?.duracao_padrao_seg),
+    fim_em: new Date(Date.now() + (S.config?.validade_dias || 7) * 864e5).toISOString()
+  }).select().single();
+  if (error) { msg('upProgress', 'Erro: ' + errText(error), 'erro'); return; }
+  await loadAll();
+  showTab('programacao'); editarProg(data.id);
+}
+
+// ---------- PROGRAMAÇÃO ----------
+function statusProg(p) {
+  const now = new Date();
+  if (!p.ativo) return ['pausado', 'st-off'];
+  if (p.fim_em && new Date(p.fim_em) < now) return ['vencido', 'st-bad'];
+  if (new Date(p.inicio_em) > now) return ['agendado', 'st-warn'];
+  if (!p.dias_semana.includes(now.getDay())) return ['fora do horário', 'st-warn'];
+  const hm = now.toTimeString().slice(0,5);
+  if (p.hora_inicio && hm < p.hora_inicio.slice(0,5)) return ['fora do horário', 'st-warn'];
+  if (p.hora_fim && hm >= p.hora_fim.slice(0,5)) return ['fora do horário', 'st-warn'];
+  return ['no ar', 'st-ok'];
+}
+function diasTxt(d) {
+  if (!d || d.length === 7) return 'Todos';
+  const s = [...d].sort().join(',');
+  if (s === '1,2,3,4,5') return 'Seg a Sex';
+  return [...d].sort().map(i => DIAS_NOME[i]).join(', ');
+}
+function progVisivelNaTv(p, tvId) {
+  if (p.tv_id) return p.tv_id === tvId;
+  if (p.grupo_id) return S.tvGrupos.some(x => x.tv_id === tvId && x.grupo_id === p.grupo_id);
+  return true;
+}
+function renderProg() {
+  const body = $('progBody'); body.replaceChildren();
+  const f = $('pfDestino').value, fs = $('pfStatus').value;
+  let rows = S.prog;
+  if (f === '') rows = rows.filter(p => !p.grupo_id && !p.tv_id);
+  else if (f.startsWith('g:')) rows = rows.filter(p => p.grupo_id === f.slice(2));
+  else if (f.startsWith('v:')) rows = rows.filter(p => progVisivelNaTv(p, f.slice(2)));
+  if (fs) rows = rows.filter(p => statusProg(p)[0] === fs);
+  if (!rows.length) { body.append(el('tr', null, el('td', { colspan: 9 }, 'Nenhuma exibição neste filtro.'))); return; }
+  for (const p of rows) {
+    const m = S.midias.find(x => x.id === p.midia_id);
+    const [st, cls] = statusProg(p);
+    body.append(el('tr', null,
+      el('td', { class: 'n' }, p.prioridade > 0 ? '⚡ ' + p.ordem : p.ordem),
+      el('td', null, el('b', null, m?.titulo || '?'), ' ', el('span', { class: 'ct-chip' }, TIPO[m?.tipo] || '')),
+      el('td', null, destinoLabel(p.grupo_id, p.tv_id)),
+      el('td', { class: 'n' }, p.duracao_seg ? p.duracao_seg + ' s' : (m?.tipo === 'video' ? 'vídeo' : 'padrão')),
+      el('td', null, diasTxt(p.dias_semana)),
+      el('td', null, p.hora_inicio || p.hora_fim ? (p.hora_inicio?.slice(0,5) || '00:00') + '–' + (p.hora_fim?.slice(0,5) || '24:00') : 'Dia todo'),
+      el('td', null, p.fim_em ? 'até ' + fmtDia(p.fim_em) : 'Sem validade'),
+      el('td', { class: cls }, st),
+      el('td', null, el('button', { class: 'mini', type: 'button', onclick: () => editarProg(p.id) }, 'Editar'))
+    ));
+  }
+}
+$('pfDestino').addEventListener('change', renderProg);
+$('pfStatus').addEventListener('change', renderProg);
+
+let editId = null;
+$('peDias').append(...DIAS.map((d, i) => el('label', { title: DIAS_NOME[i] }, el('input', { type: 'checkbox', value: i }), d)));
+function editarProg(id) {
+  const p = S.prog.find(x => x.id === id); if (!p) return;
+  editId = id;
+  const m = S.midias.find(x => x.id === p.midia_id);
+  $('peTitulo').textContent = (m?.titulo || '') + ' · ' + (TIPO[m?.tipo] || '');
+  $('peDestino').value = p.tv_id ? 't:' + p.tv_id : p.grupo_id ? 'g:' + p.grupo_id : '';
+  $('peDur').value = p.duracao_seg || '';
+  $('peOrdem').value = p.ordem;
+  $('pePrio').value = String(p.prioridade > 0 ? 1 : 0);
+  $('peIni').value = toLocalInput(p.inicio_em);
+  $('peFim').value = toLocalInput(p.fim_em);
+  $('peHi').value = p.hora_inicio?.slice(0,5) || '';
+  $('peHf').value = p.hora_fim?.slice(0,5) || '';
+  $('peDias').querySelectorAll('input').forEach(c => c.checked = p.dias_semana.includes(+c.value));
+  $('peAtivo').value = String(p.ativo);
+  msg('peMsg', '');
+  $('progEditCard').hidden = false;
+  $('progEditCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('peCancelar').addEventListener('click', () => { $('progEditCard').hidden = true; editId = null; });
+$('peSalvar').addEventListener('click', async () => {
+  const dias = [...$('peDias').querySelectorAll('input:checked')].map(c => +c.value);
+  if (!dias.length) { msg('peMsg', 'Marque pelo menos um dia.', 'aviso'); return; }
+  const dest = parseDestino($('peDestino').value);
+  const upd = {
+    grupo_id: dest.grupo_id, tv_id: dest.tv_id, duracao_seg: intOrNull($('peDur').value),
+    ordem: parseInt($('peOrdem').value, 10) || 0, prioridade: +$('pePrio').value,
+    inicio_em: fromLocalInput($('peIni').value) || new Date().toISOString(), fim_em: fromLocalInput($('peFim').value),
+    hora_inicio: $('peHi').value || null, hora_fim: $('peHf').value || null, dias_semana: dias, ativo: $('peAtivo').value === 'true'
+  };
+  const { error } = await sb.from('programacao').update(upd).eq('id', editId);
+  if (error) { msg('peMsg', 'Erro ao salvar: ' + errText(error), 'erro'); return; }
+  $('progEditCard').hidden = true; editId = null;
+  await loadAll();
+});
+(() => {
+  const b = $('peRemover'); let armed = false, t;
+  b.addEventListener('click', async () => {
+    if (!armed) { armed = true; b.textContent = 'Confirmar remoção?'; t = setTimeout(() => { armed = false; b.textContent = 'Remover exibição'; }, 3000); return; }
+    clearTimeout(t); armed = false; b.textContent = 'Remover exibição';
+    const { error } = await sb.from('programacao').delete().eq('id', editId);
+    if (error) { msg('peMsg', 'Erro: ' + errText(error), 'erro'); return; }
+    $('progEditCard').hidden = true; editId = null; await loadAll();
+  });
+})();
+
+// ---------- TVs E GRUPOS ----------
+let tvEditId = null;
+function renderTvs() {
+  $('tvGrupos').replaceChildren(...(S.grupos.length ? S.grupos.map(g => el('label', null, el('input', { type: 'checkbox', value: g.id }), g.nome)) : [el('span', { class: 'ct-card-sub' }, 'Crie um grupo ao lado.')]));
+  if (tvEditId) { const set = new Set(S.tvGrupos.filter(x => x.tv_id === tvEditId).map(x => x.grupo_id)); $('tvGrupos').querySelectorAll('input').forEach(c => c.checked = set.has(c.value)); }
+  const body = $('tvBody'); body.replaceChildren();
+  if (!S.tvs.length) { body.append(el('tr', null, el('td', { colspan: 7 }, 'Nenhuma TV cadastrada ainda.'))); return; }
+  for (const t of S.tvs) {
+    const online = t.visto_em && (Date.now() - new Date(t.visto_em)) < 3 * 60e3;
+    const gr = S.tvGrupos.filter(x => x.tv_id === t.id).map(x => S.grupos.find(g => g.id === x.grupo_id)?.nome).filter(Boolean);
+    const login = S.perfis.find(p => p.id === t.usuario_id);
+    body.append(el('tr', null,
+      el('td', null, el('b', null, t.nome)), el('td', null, t.local || '—'),
+      el('td', null, gr.length ? gr.map(n => el('span', { class: 'ct-chip', style: 'margin:0 4px 4px 0' }, n)) : '—'),
+      el('td', null, login?.email || (t.usuario_id ? 'ligado' : el('span', { class: 'st-warn' }, 'sem login'))),
+      el('td', { class: !t.ativo ? 'st-off' : online ? 'st-ok' : 'st-bad' }, !t.ativo ? 'desativada' : online ? '● online' : '● offline'),
+      el('td', null, fmtData(t.visto_em)),
+      el('td', null, isAdmin() ? [el('button', { class: 'mini', type: 'button', onclick: () => editarTv(t) }, 'Editar'), ' ', confirmBtn('Remover', () => removerTv(t))] : null)
+    ));
+  }
+}
+function editarTv(t) {
+  tvEditId = t.id;
+  $('tvFormTitulo').textContent = 'Editar TV';
+  $('tvNome').value = t.nome; $('tvLocal').value = t.local || '';
+  $('tvEmail').value = S.perfis.find(p => p.id === t.usuario_id)?.email || '';
+  $('tvCancelar').hidden = false;
+  renderTvs();
+  $('tvFormCard').scrollIntoView({ behavior: 'smooth' });
+}
+function limparTvForm() { tvEditId = null; $('tvFormTitulo').textContent = 'Nova TV'; $('tvNome').value = $('tvLocal').value = $('tvEmail').value = ''; $('tvCancelar').hidden = true; renderTvs(); }
+$('tvCancelar').addEventListener('click', limparTvForm);
+$('tvSalvar').addEventListener('click', async () => {
+  const nome = $('tvNome').value.trim().toUpperCase(), local = $('tvLocal').value.trim(), email = $('tvEmail').value.trim().toLowerCase();
+  if (!nome) { msg('tvMsg', 'Informe o nome da TV.', 'aviso'); return; }
+  let usuario_id = null;
+  if (email) {
+    const p = S.perfis.find(x => (x.email || '').toLowerCase() === email);
+    if (!p) { msg('tvMsg', 'Esse e-mail não existe no Supabase. Crie o usuário primeiro (Autenticação → Usuários).', 'erro'); return; }
+    if (p.papel && p.papel !== 'tv') { msg('tvMsg', `Esse e-mail é de um ${p.papel} da equipe. Use um login exclusivo para a TV.`, 'erro'); return; }
+    usuario_id = p.id;
+    if (p.papel !== 'tv') { const r = await sb.from('perfis').update({ papel: 'tv' }).eq('id', p.id); if (r.error) { msg('tvMsg', errText(r.error), 'erro'); return; } }
+  }
+  const row = { nome, local: local || null, usuario_id };
+  const r = tvEditId ? await sb.from('tvs').update(row).eq('id', tvEditId).select().single() : await sb.from('tvs').insert(row).select().single();
+  if (r.error) { msg('tvMsg', 'Erro ao salvar: ' + errText(r.error), 'erro'); return; }
+  const tvId = r.data.id;
+  const marcados = [...$('tvGrupos').querySelectorAll('input:checked')].map(c => c.value);
+  await sb.from('tv_grupos').delete().eq('tv_id', tvId);
+  if (marcados.length) { const g = await sb.from('tv_grupos').insert(marcados.map(grupo_id => ({ tv_id: tvId, grupo_id }))); if (g.error) { msg('tvMsg', errText(g.error), 'erro'); return; } }
+  msg('tvMsg', 'TV salva.');
+  limparTvForm(); await loadAll();
+});
+async function removerTv(t) {
+  const { error } = await sb.from('tvs').delete().eq('id', t.id);
+  if (error) { msg('tvMsg', errText(error), 'erro'); return; }
+  await loadAll();
+}
+function renderGrupos() {
+  const body = $('grBody'); body.replaceChildren();
+  if (!S.grupos.length) { body.append(el('tr', null, el('td', { colspan: 3 }, 'Nenhum grupo.'))); return; }
+  for (const g of S.grupos) {
+    const n = S.tvGrupos.filter(x => x.grupo_id === g.id).length;
+    body.append(el('tr', null, el('td', null, g.nome), el('td', { class: 'n' }, n), el('td', null, isAdmin() ? confirmBtn('Remover', async () => {
+      const { error } = await sb.from('grupos').delete().eq('id', g.id);
+      if (error) msg('grMsg', errText(error), 'erro'); else await loadAll();
+    }) : null)));
+  }
+}
+$('grAdd').addEventListener('click', async () => {
+  const nome = $('grNome').value.trim(); if (!nome) return;
+  const { error } = await sb.from('grupos').insert({ nome });
+  if (error) { msg('grMsg', error.code === '23505' ? 'Já existe um grupo com esse nome.' : errText(error), 'erro'); return; }
+  $('grNome').value = ''; await loadAll();
+});
+
+// ---------- EQUIPE ----------
+function renderEquipe() {
+  const body = $('eqBody'); body.replaceChildren();
+  for (const p of S.perfis) {
+    const sel = el('select', { class: 'ct-select', style: 'min-height:38px;padding:4px 36px 4px 10px' },
+      el('option', { value: '' }, 'Sem acesso'), el('option', { value: 'editor' }, 'Editor'), el('option', { value: 'admin' }, 'Admin'), el('option', { value: 'tv' }, 'TV'));
+    sel.value = p.papel || '';
+    if (p.id === S.me.id) sel.disabled = true;
+    sel.addEventListener('change', async () => {
+      const { error } = await sb.from('perfis').update({ papel: sel.value || null }).eq('id', p.id);
+      if (error) { msg('eqMsg', errText(error), 'erro'); sel.value = p.papel || ''; return; }
+      p.papel = sel.value || null; msg('eqMsg', 'Papel de ' + p.email + ' atualizado.');
+    });
+    const nome = el('input', { class: 'ct-input', value: p.nome || '', style: 'min-height:38px;padding:4px 10px' });
+    nome.addEventListener('change', async () => {
+      const { error } = await sb.from('perfis').update({ nome: nome.value.trim() || null }).eq('id', p.id);
+      if (error) msg('eqMsg', errText(error), 'erro'); else msg('eqMsg', 'Nome atualizado.');
+    });
+    body.append(el('tr', null, el('td', null, p.email, p.id === S.me.id ? ' (você)' : ''), el('td', null, nome), el('td', null, sel), el('td', null, fmtDia(p.criado_em))));
+  }
+}
+
+// ---------- CONFIGURAÇÕES ----------
+function renderConfig() {
+  const c = S.config; if (!c) return;
+  $('cfDur').value = c.duracao_padrao_seg; $('cfVal').value = c.validade_dias;
+  $('cfCidade').value = c.clima_cidade; $('cfLat').value = c.clima_lat; $('cfLon').value = c.clima_lon;
+}
+async function salvarConfig(upd, box) {
+  const { error } = await sb.from('config').update({ ...upd, atualizado_em: new Date().toISOString() }).eq('id', 1);
+  if (error) { msg(box, errText(error), 'erro'); return; }
+  msg(box, 'Salvo.'); await loadAll();
+}
+$('cfSalvar').addEventListener('click', () => {
+  const d = intOrNull($('cfDur').value), v = intOrNull($('cfVal').value);
+  if (!d || !v) { msg('cfMsg', 'Informe números maiores que zero.', 'aviso'); return; }
+  salvarConfig({ duracao_padrao_seg: d, validade_dias: v }, 'cfMsg');
+});
+$('cfSalvar2').addEventListener('click', () => {
+  const lat = parseFloat($('cfLat').value.replace(',', '.')), lon = parseFloat($('cfLon').value.replace(',', '.'));
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) { msg('cfMsg2', 'Latitude e longitude inválidas.', 'aviso'); return; }
+  salvarConfig({ clima_cidade: $('cfCidade').value.trim() || 'Campo Grande/MS', clima_lat: lat, clima_lon: lon }, 'cfMsg2');
+});
+
+// ---------- abas ----------
+const tabs = [...document.querySelectorAll('.ct-tab')];
+function showTab(id) {
+  const vis = tabs.filter(t => !t.hidden);
+  if (!vis.some(t => t.dataset.tab === id)) id = vis[0].dataset.tab;
+  tabs.forEach(t => { const on = t.dataset.tab === id; t.setAttribute('aria-selected', on); $('tab-' + t.dataset.tab).hidden = !on; });
+}
+tabs.forEach(t => t.addEventListener('click', () => { showTab(t.dataset.tab); history.replaceState(null, '', '#' + t.dataset.tab); }));
+tabs.forEach((t, i) => t.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const vis = tabs.filter(x => !x.hidden); const n = vis[(vis.indexOf(t) + d + vis.length) % vis.length]; n.focus(); n.click(); } }));
+addEventListener('hashchange', () => S.perfil && showTab(location.hash.slice(1)));
+
+// ---------- login / sessão ----------
+async function entrarNaCentral(user) {
+  S.me = user;
+  const { data: perfil, error } = await sb.from('perfis').select('*').eq('id', user.id).maybeSingle();
+  if (error || !perfil || !['admin','editor'].includes(perfil.papel)) {
+    await sb.auth.signOut();
+    msg('lgMsg', perfil?.papel === 'tv' ? 'Este é um login de TV. Use-o no player, não na central.' : 'Seu usuário ainda não tem acesso à central. Peça a um administrador.', 'erro');
+    return;
+  }
+  S.perfil = perfil;
+  $('whoName').textContent = perfil.nome || perfil.email;
+  document.querySelectorAll('.adm').forEach(x => x.hidden = !isAdmin());
+  $('view-login').hidden = true; $('nav').hidden = false;
+  showTab(location.hash.slice(1));
+  try { await loadAll(); } catch (e) { msg('upProgress', 'Erro ao carregar dados: ' + errText(e), 'erro'); }
+}
+$('formLogin').addEventListener('submit', async e => {
+  e.preventDefault(); msg('lgMsg', '');
+  $('btnEntrar').disabled = true;
+  const { data, error } = await sb.auth.signInWithPassword({ email: $('lgEmail').value.trim(), password: $('lgSenha').value });
+  $('btnEntrar').disabled = false;
+  if (error) { msg('lgMsg', error.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos.' : errText(error), 'erro'); return; }
+  $('lgSenha').value = '';
+  await entrarNaCentral(data.user);
+});
+$('btnSair').addEventListener('click', async () => { await sb.auth.signOut(); location.hash = ''; location.reload(); });
+
+sb.auth.getSession().then(({ data }) => { if (data.session) entrarNaCentral(data.session.user); });
+setInterval(() => { if (S.perfil && !document.hidden) { renderProg(); renderTvs(); } }, 60e3);
+})();
+</script>
+</body>
+</html>
