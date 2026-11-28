@@ -36,7 +36,8 @@ body.playing:not(.mouse){cursor:none}
 /* telas em verde CT Price (aviso, relógio, clima, ocioso) */
 .brand{position:absolute;inset:0;display:flex;flex-direction:column;
   background:radial-gradient(120% 90% at 80% 10%,#13914A 0%,var(--g700) 35%,var(--g900) 70%,var(--g950) 100%)}
-.brand .top{height:14vh;background:url(assets/ct-header.jpg) left center/cover no-repeat;flex:none}
+/* cabeçalho: a imagem inteira na altura da faixa (sem cortar o logo); o resto da faixa continua no verde */
+.brand .top{height:14vh;flex:none;background:url(assets/ct-header.jpg) left center/auto 100% no-repeat,linear-gradient(90deg,#0A6E35,#05471F);box-shadow:0 .4vh 1.6vh rgba(0,0,0,.25)}
 .brand .body{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;padding:4vh 7vw;gap:3vh}
 .brand .kicker{font-size:2.4vw;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--neon)}
 .brand .title{font-size:5vw;font-weight:800;line-height:1.08;margin:0}
@@ -44,7 +45,8 @@ body.playing:not(.mouse){cursor:none}
 .brand .foot{flex:none;display:flex;justify-content:space-between;align-items:center;padding:2.2vh 7vw;font-size:1.7vw;color:rgba(255,255,255,.8);border-top:1px solid rgba(255,255,255,.15)}
 
 .clock .time{font-size:16vw;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.clock .date{font-size:3.6vw;font-weight:500;text-transform:capitalize;color:rgba(255,255,255,.9)}
+.clock .date{font-size:3.6vw;font-weight:500;color:rgba(255,255,255,.9)}
+.clock .date::first-letter{text-transform:uppercase}
 
 /* ---------- clima (tela própria, tudo em vh para caber em qualquer TV 16:9) ---------- */
 .wx{position:absolute;inset:0;display:grid;grid-template-rows:9vh 1fr 27vh;overflow:hidden;color:#fff;
@@ -57,7 +59,7 @@ body.playing:not(.mouse){cursor:none}
 .wx::before{content:"";position:absolute;width:90vh;height:90vh;right:-12vh;top:-30vh;border-radius:50%;
   background:radial-gradient(circle,var(--glow) 0%,transparent 62%);pointer-events:none}
 .wx .hd{display:flex;align-items:center;justify-content:space-between;padding:0 5vh;background:rgba(0,0,0,.18);position:relative}
-.wx .hd .logo{height:6vh;width:30vh;background:url(assets/ct-header.jpg) left center/cover no-repeat;border-radius:.6vh}
+.wx .hd .logo{height:7vh;width:43vh;background:url(assets/ct-header.jpg) left center/auto 100% no-repeat;border-radius:.6vh}
 .wx .hd .cid{font-size:3.2vh;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--neon)}
 .wx .hd .hora{font-size:3.6vh;font-weight:700;font-variant-numeric:tabular-nums}
 .wx .mid{display:grid;grid-template-columns:1.25fr 1fr;gap:4vh;padding:3vh 5vh 1vh;min-height:0;position:relative}
@@ -167,7 +169,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.4';
+const VERSAO = 'player-1.5';
 const $ = id => document.getElementById(id);
 const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ctprice-tv-player-auth' } }); // login separado da central
 const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, idx: 0 };
