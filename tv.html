@@ -146,7 +146,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.0';
+const VERSAO = 'player-1.2';
 const $ = id => document.getElementById(id);
 const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ctprice-tv-player-auth' } }); // login separado da central
 const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, idx: 0 };
@@ -221,7 +221,7 @@ async function carregar() {
     // pré-carrega os arquivos para funcionar sem internet
     for (const m of Object.values(S.midias)) if (m.arquivo_path) await fileUrl(m.arquivo_path);
     limparCache();
-    if (S.tv) status('');
+    if (S.tv) { const st = $('status').textContent; status(st.startsWith('Carregando') ? VERSAO : (st === VERSAO ? VERSAO : '')); }
   } catch (e) {
     const c = lsGet(LS_KEY, null);
     if (c && c.tvId === S.tvId && !S.prog.length) Object.assign(S, { tv: c.tv, config: c.config, prog: c.prog, midias: c.midias });
@@ -501,7 +501,8 @@ addEventListener('keydown', telaCheia);
 
 async function iniciar() {
   $('login').hidden = true;
-  status('Carregando…');
+  status('Carregando… · ' + VERSAO);
+  setTimeout(() => { if ($('status').textContent.startsWith('Carregando') || $('status').textContent === VERSAO) status(''); }, 20000);
   const { data: perfil } = await sb.from('perfis').select('papel').maybeSingle();
   if (!perfil || !['tv','admin','editor'].includes(perfil.papel)) {
     status(''); $('login').hidden = false; $('lgMsg').textContent = 'Este login não tem acesso às TVs. Peça a um administrador.'; await sb.auth.signOut(); return;
