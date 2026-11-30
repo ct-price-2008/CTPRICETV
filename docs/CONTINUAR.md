@@ -3,7 +3,7 @@
 Este é o backup do projeto: o que foi feito, onde está cada coisa e como continuar em outro computador.
 **Todo o código está neste repositório.** Senhas e chaves secretas **não** ficam aqui (o repositório é público).
 
-Última atualização: 29/11/2026 · player-1.6
+Última atualização: 30/11/2026 · player-1.7
 
 ---
 
@@ -88,6 +88,7 @@ Este é o backup do projeto: o que foi feito, onde está cada coisa e como conti
 - **Start URL:** `https://dp4-hue.github.io/ctprice-tv/player.html`
 - Ligados: *Autoplay Videos*, *Launch on Boot*, *Keep Screen On*, *Use Wide Viewport*, *Load Overview Mode*. Barras de ferramentas desligadas. *Cache Mode*: Default.
 - A TV desenha 960×539 em 2x = **1920×1078 reais**. Imagens ideais: **1920×1080**.
+- **Link de acesso de cada TV:** na central, aba TVs e grupos, coluna *Link de acesso* (botão Copiar). Use esse link como Start URL e a TV já abre como ela mesma, sem escolher pelo controle.
 - Escolher qual TV é: apertar **OK 5 vezes** no controle (ou abrir `tv.html?trocar`). Sair da conta: `tv.html?sair`.
 - A versão do player aparece no canto inferior direito ao abrir e na central (aba TVs e grupos, coluna Tela).
 - Testado e funcionando: imagens, vídeos com som, clima, relógio, notícias, programação em tempo real.

@@ -15,13 +15,14 @@ Guia completo para humanos (links, contas, TV, próximos passos): `docs/CONTINUA
 
 ## Páginas
 - `central.html` — admin (abas Conteúdo, Programação, TVs e grupos, Equipe, Configurações). Segue o padrão visual CT Price (`assets/ctprice.css` copiado da skill **sem alterar**; `assets/ct-header.jpg`). Sem `alert`/`confirm`: usar botão de confirmação em dois cliques.
-- `tv.html` — player. **Ao mudar o player, incremente `const VERSAO = 'player-1.x'`** (hoje 1.6).
+- `tv.html` — player. **Ao mudar o player, incremente `const VERSAO = 'player-1.x'`** (hoje 1.7).
   - Login próprio (`storageKey: 'ctprice-tv-player-auth'`), um login `tv` para todas as TVs; a TV escolhida fica em `localStorage['ctprice-tv-id']`.
   - Cache offline: IndexedDB (arquivos) + localStorage `ctprice-tv-cache-v2`.
   - Realtime + recarga a cada 2 min; checagem de versão a cada 5 min (compara `BUILD` com `versao.json`).
   - Telas: imagem, vídeo (com som; cai para mudo se bloqueado), aviso, relógio, clima (Open-Meteo), notícias (`conteudo.fonte` geral/ms/economia/esportes, `conteudo.qtd` 1–3).
   - Horários sempre em `America/Campo_Grande` (`agoraCG()`, `fmtHora`).
   - Layout em `vh`/`vw`; testar em **960×539 com DPR 2** (é como a TV TCL renderiza). Use `justify-content: safe center`.
+  - Link próprio de cada TV: `player.html?tv=<id>` grava a TV no aparelho e abre direto (a central mostra esse link na tabela TVs, com botão Copiar).
   - Demo sem login: `tv.html?demo=clima|noticias|relogio|aviso&fonte=ms&qtd=2`.
 - `player.html` — Start URL do Fully Kiosk; redireciona para `tv.html?v=<timestamp>` para driblar o cache.
 - `teste.html` — diagnóstico do navegador da TV.

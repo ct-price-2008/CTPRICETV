@@ -216,7 +216,7 @@ textarea.ct-input{min-height:96px;resize:vertical}
         <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg></span>
         <div><h2 class="ct-card-title">TVs</h2><p class="ct-card-sub">Situação de cada tela. "Online" = deu sinal nos últimos 3 minutos.</p></div>
       </div>
-      <div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>TV</th><th>Local</th><th>Grupos</th><th>Tela</th><th>Situação</th><th>Último sinal</th><th></th></tr></thead><tbody id="tvBody"></tbody></table></div>
+      <div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>TV</th><th>Local</th><th>Grupos</th><th>Tela</th><th>Situação</th><th>Último sinal</th><th>Link de acesso</th><th></th></tr></thead><tbody id="tvBody"></tbody></table></div>
     </article>
   </section>
 
@@ -613,7 +613,7 @@ function renderTvs() {
   $('tvGrupos').replaceChildren(...(S.grupos.length ? S.grupos.map(g => el('label', null, el('input', { type: 'checkbox', value: g.id }), g.nome)) : [el('span', { class: 'ct-card-sub' }, 'Crie um grupo ao lado.')]));
   if (tvEditId) { const set = new Set(S.tvGrupos.filter(x => x.tv_id === tvEditId).map(x => x.grupo_id)); $('tvGrupos').querySelectorAll('input').forEach(c => c.checked = set.has(c.value)); }
   const body = $('tvBody'); body.replaceChildren();
-  if (!S.tvs.length) { body.append(el('tr', null, el('td', { colspan: 7 }, 'Nenhuma TV cadastrada ainda.'))); return; }
+  if (!S.tvs.length) { body.append(el('tr', null, el('td', { colspan: 8 }, 'Nenhuma TV cadastrada ainda.'))); return; }
   for (const t of S.tvs) {
     const online = t.visto_em && (Date.now() - new Date(t.visto_em)) < 3 * 60e3;
     const gr = S.tvGrupos.filter(x => x.tv_id === t.id).map(x => S.grupos.find(g => g.id === x.grupo_id)?.nome).filter(Boolean);
@@ -623,9 +623,26 @@ function renderTvs() {
       el('td', null, t.info?.real ? [el('b', null, t.info.real.replace('x', '×')), el('div', { class: 'ct-card-sub', style: 'font-size:12px;margin:0' }, (t.info.janela || '').replace('x', '×') + ' · ' + t.info.dpr + 'x · ' + (t.info.versao || ''))] : (t.info?.janela || '—')),
       el('td', { class: !t.ativo ? 'st-off' : online ? 'st-ok' : 'st-bad' }, !t.ativo ? 'desativada' : online ? '● online' : '● offline'),
       el('td', null, fmtData(t.visto_em)),
+      el('td', null, celulaLink(t)),
       el('td', null, isAdmin() ? [el('button', { class: 'mini', type: 'button', onclick: () => editarTv(t) }, 'Editar'), ' ', confirmBtn('Remover', () => removerTv(t))] : null)
     ));
   }
+}
+// link de acesso de cada TV: abre o player já como esta TV (sem escolher pelo controle)
+function linkDaTv(t) { return new URL('player.html?tv=' + t.id, location.href).href; }
+async function copiarTexto(txt) {
+  try { await navigator.clipboard.writeText(txt); return true; } catch {}
+  const a = el('textarea', { style: 'position:fixed;opacity:0' }); a.value = txt; document.body.append(a); a.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {} a.remove(); return ok;
+}
+function celulaLink(t) {
+  const url = linkDaTv(t);
+  const b = el('button', { class: 'mini', type: 'button', title: url }, 'Copiar');
+  b.addEventListener('click', async () => {
+    const ok = await copiarTexto(url);
+    b.textContent = ok ? 'Copiado!' : 'Não copiou'; setTimeout(() => b.textContent = 'Copiar', 2000);
+  });
+  return [el('a', { href: url, target: '_blank', rel: 'noopener', title: url, style: 'font-size:12px;word-break:break-all;display:block;margin-bottom:4px;color:var(--ct-green-700)' }, 'player.html?tv=' + t.id.slice(0, 8) + '…'), b];
 }
 function editarTv(t) {
   tvEditId = t.id;

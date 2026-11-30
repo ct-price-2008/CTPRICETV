@@ -169,7 +169,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.6';
+const VERSAO = 'player-1.7';
 const $ = id => document.getElementById(id);
 const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ctprice-tv-player-auth' } }); // login separado da central
 const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, idx: 0 };
@@ -590,6 +590,9 @@ $('formLogin').addEventListener('submit', async e => {
   }
   if (qs.has('sair')) { await sb.auth.signOut(); lsSet(LS_KEY, null); try { localStorage.removeItem(LS_TV); } catch {} S.tvId = null; history.replaceState(null, '', location.pathname); }
   if (qs.has('trocar')) { try { localStorage.removeItem(LS_TV); } catch {} S.tvId = null; history.replaceState(null, '', location.pathname); }
+  // link próprio de cada TV (copiado na central): player.html?tv=<id> já abre como aquela TV
+  const tvLink = qs.get('tv');
+  if (tvLink && /^[0-9a-f-]{36}$/i.test(tvLink)) { S.tvId = tvLink; try { localStorage.setItem(LS_TV, tvLink); } catch {} history.replaceState(null, '', location.pathname); }
   const { data } = await sb.auth.getSession();
   if (data.session) iniciar();
   else if (!navigator.onLine && lsGet(LS_KEY, null)?.tvId === S.tvId && S.tvId) { Object.assign(S, lsGet(LS_KEY)); status('Sem conexão — exibindo a última programação salva'); loop(); }
