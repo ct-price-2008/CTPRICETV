@@ -1,0 +1,35 @@
+# CT Price TV — instruções para o Claude
+
+Sinalização digital das TVs da CT Price Organização Contábil (Campo Grande/MS). Responda e escreva sempre em **português do Brasil**.
+Guia completo para humanos (links, contas, TV, próximos passos): `docs/CONTINUAR.md` — leia antes de começar.
+
+## Arquitetura
+- Site estático no **GitHub Pages** (repo público `dp4-hue/ctprice-tv`), publicado por `.github/workflows/publicar.yml` a cada push na `main` e a cada 30 min (cron).
+  - O workflow copia `*.html`, `assets/`, `js/` para `_site`, grava `versao.json` com o `GITHUB_SHA`, troca `__BUILD__` em `tv.html` e roda `scripts/buscar-noticias.mjs` → `noticias.json` (RSS do g1 não tem CORS).
+- **Supabase** (projeto `rrckjppinswghlwvavvj`): Postgres + RLS, Storage bucket privado `midias` (50 MB; png/jpeg/gif/webp/mp4/webm), Auth e-mail/senha, Realtime (`programacao`, `midias`, `config`, `tv_grupos`).
+  - SQL em `supabase/` (001 e 002 já aplicados). Mudanças novas: arquivo `003_…sql`, e o usuário roda no SQL Editor.
+  - Papéis em `perfis.papel`: `admin`, `editor`, `tv`. Funções: `meu_papel()`, `minha_tv_id()`, `meus_grupos()`, `tv_ping(p_tv_id, p_info)`.
+  - Trigger `criar_exibicao_padrao`: toda mídia nova ganha uma linha em `programacao` com duração/validade padrão de `config` (regra de negócio importante para integrações).
+  - `integracoes` existe para ferramentas externas postarem imagens; a função de recebimento ainda não foi feita.
+- supabase-js UMD `@supabase/supabase-js@2.45.4` (jsdelivr). Chave publicável em `js/config.js`.
+
+## Páginas
+- `central.html` — admin (abas Conteúdo, Programação, TVs e grupos, Equipe, Configurações). Segue o padrão visual CT Price (`assets/ctprice.css` copiado da skill **sem alterar**; `assets/ct-header.jpg`). Sem `alert`/`confirm`: usar botão de confirmação em dois cliques.
+- `tv.html` — player. **Ao mudar o player, incremente `const VERSAO = 'player-1.x'`** (hoje 1.6).
+  - Login próprio (`storageKey: 'ctprice-tv-player-auth'`), um login `tv` para todas as TVs; a TV escolhida fica em `localStorage['ctprice-tv-id']`.
+  - Cache offline: IndexedDB (arquivos) + localStorage `ctprice-tv-cache-v2`.
+  - Realtime + recarga a cada 2 min; checagem de versão a cada 5 min (compara `BUILD` com `versao.json`).
+  - Telas: imagem, vídeo (com som; cai para mudo se bloqueado), aviso, relógio, clima (Open-Meteo), notícias (`conteudo.fonte` geral/ms/economia/esportes, `conteudo.qtd` 1–3).
+  - Horários sempre em `America/Campo_Grande` (`agoraCG()`, `fmtHora`).
+  - Layout em `vh`/`vw`; testar em **960×539 com DPR 2** (é como a TV TCL renderiza). Use `justify-content: safe center`.
+  - Demo sem login: `tv.html?demo=clima|noticias|relogio|aviso&fonte=ms&qtd=2`.
+- `player.html` — Start URL do Fully Kiosk; redireciona para `tv.html?v=<timestamp>` para driblar o cache.
+- `teste.html` — diagnóstico do navegador da TV.
+
+## Rodar localmente
+`npx http-server . -p 5173 -c-1` → http://localhost:5173 (o Supabase funciona de localhost).
+
+## Regras
+- Nunca pedir, gravar ou exibir a chave secreta/service_role do Supabase, senha do banco ou senhas de usuários; o usuário digita senhas ele mesmo.
+- Repositório é **público**: nada de e-mails pessoais, senhas, certificados `.pfx` ou documentos de clientes.
+- Commits em português, terminando com a linha `Co-Authored-By` indicada pelo ambiente. Publicar = `git push` na `main`, depois conferir `gh run list`.

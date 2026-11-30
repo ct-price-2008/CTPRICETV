@@ -2,9 +2,9 @@
 
 Sistema de sinalização digital para as TVs da CT Price.
 
-- **Player** (TV): página em tela cheia que roda a programação de cada TV.
-- **Central** (admin): onde a equipe sobe imagens/vídeos e agenda o conteúdo.
-- **Dados**: Supabase (banco, arquivos, login, integrações).
-- **Hospedagem**: GitHub Pages.
+- **Central** (equipe): https://dp4-hue.github.io/ctprice-tv/central.html
+- **Player** (TV, Start URL do Fully Kiosk): https://dp4-hue.github.io/ctprice-tv/player.html
+- **Dados**: Supabase (banco, arquivos, login, tempo real). **Hospedagem**: GitHub Pages.
 
-> Fase atual: página de teste para validar o navegador das Android TVs.
+Para continuar o projeto em outro computador, leia **[docs/CONTINUAR.md](docs/CONTINUAR.md)**.
+Instruções para o Claude Code: [CLAUDE.md](CLAUDE.md).
