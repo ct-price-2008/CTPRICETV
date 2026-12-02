@@ -21,6 +21,15 @@
 .lib .meta .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--ct-muted)}
 .mini{font:600 13px var(--ct-font);border:1px solid var(--ct-field-line);background:var(--ct-card);color:var(--ct-ink);border-radius:8px;padding:5px 12px;cursor:pointer}
 .mini:hover{border-color:var(--ct-green-700);background:var(--ct-mint)}
+.ord{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ord .alca{cursor:grab;color:var(--ct-muted,#5B6776);font-size:18px;line-height:1;padding:2px 4px;user-select:none}
+.ord .pos{min-width:2.2em;text-align:right;font-weight:700}
+.ord .seta{font:700 13px var(--ct-font);width:26px;height:26px;border:1px solid var(--ct-field-line);background:var(--ct-card);color:var(--ct-ink);border-radius:6px;cursor:pointer;padding:0}
+.ord .seta:hover:not(:disabled){border-color:var(--ct-green-700);background:var(--ct-mint)}
+.ord .seta:disabled{opacity:.3;cursor:default}
+#progBody tr.arrastando{opacity:.4}
+#progBody tr.alvo-cima td{box-shadow:inset 0 3px 0 var(--ct-green-700)}
+#progBody tr.alvo-baixo td{box-shadow:inset 0 -3px 0 var(--ct-green-700)}
 .mini.danger{color:var(--ct-bad);border-color:var(--ct-bad)}
 .dias{display:flex;gap:6px;flex-wrap:wrap}
 .dias label{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--ct-field-line);border-radius:8px;cursor:pointer;font-weight:700;margin:0}
@@ -165,7 +174,7 @@ textarea.ct-input{min-height:96px;resize:vertical}
     <article class="ct-card span2">
       <div class="ct-card-head">
         <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>
-        <div><h2 class="ct-card-title">Programação</h2><p class="ct-card-sub">O que passa, onde e quando. Clique em Editar para ajustar.</p></div>
+        <div><h2 class="ct-card-title">Programação</h2><p class="ct-card-sub">O que passa, onde e quando. Use as setas ou arraste pela alça ⠿ para mudar a ordem; clique em Editar para ajustar.</p></div>
       </div>
       <div class="ct-fields">
         <div class="ct-field"><label for="pfDestino">Filtrar por TV / grupo</label><select class="ct-select" id="pfDestino"></select></div>
@@ -175,6 +184,7 @@ textarea.ct-input{min-height:96px;resize:vertical}
       <div class="ct-table-wrap"><table class="ct-table"><thead><tr>
         <th>Ordem</th><th>Conteúdo</th><th>Onde</th><th class="n">Tempo</th><th>Dias</th><th>Horário</th><th>Validade</th><th>Situação</th><th></th>
       </tr></thead><tbody id="progBody"></tbody></table></div>
+      <div id="pfMsg" class="msg"></div>
     </article>
   </section>
 
@@ -540,11 +550,19 @@ function renderProg() {
   else if (f.startsWith('v:')) rows = rows.filter(p => progVisivelNaTv(p, f.slice(2)));
   if (fs) rows = rows.filter(p => statusProg(p)[0] === fs);
   if (!rows.length) { body.append(el('tr', null, el('td', { colspan: 9 }, 'Nenhuma exibição neste filtro.'))); return; }
-  for (const p of rows) {
+  const urg = p => p.prioridade > 0 ? 1 : 0;
+  rows.forEach((p, i) => {
     const m = S.midias.find(x => x.id === p.midia_id);
     const [st, cls] = statusProg(p);
-    body.append(el('tr', null,
-      el('td', { class: 'n' }, p.prioridade > 0 ? '⚡ ' + p.ordem : p.ordem),
+    const antes = rows[i - 1], depois = rows[i + 1];
+    const podeSubir = antes && urg(antes) === urg(p), podeDescer = depois && urg(depois) === urg(p);
+    const tr = el('tr', { draggable: 'true', 'data-id': p.id },
+      el('td', null, el('div', { class: 'ord' },
+        el('span', { class: 'alca', title: 'Arraste para mudar a ordem', 'aria-hidden': 'true' }, '⠿'),
+        el('button', { class: 'seta', type: 'button', title: 'Subir', 'aria-label': 'Subir', disabled: !podeSubir, onclick: () => moverProg(rows, i, i - 1) }, '↑'),
+        el('button', { class: 'seta', type: 'button', title: 'Descer', 'aria-label': 'Descer', disabled: !podeDescer, onclick: () => moverProg(rows, i, i + 1) }, '↓'),
+        el('span', { class: 'pos' }, (p.prioridade > 0 ? '⚡ ' : '') + (i + 1))
+      )),
       el('td', null, el('b', null, m?.titulo || '?'), ' ', el('span', { class: 'ct-chip' }, TIPO[m?.tipo] || '')),
       el('td', null, destinoLabel(p.grupo_id, p.tv_id)),
       el('td', { class: 'n' }, p.duracao_seg ? p.duracao_seg + ' s' : (m?.tipo === 'video' ? 'vídeo' : 'padrão')),
@@ -553,8 +571,45 @@ function renderProg() {
       el('td', null, p.fim_em ? 'até ' + fmtDia(p.fim_em) : 'Sem validade'),
       el('td', { class: cls }, st),
       el('td', null, el('button', { class: 'mini', type: 'button', onclick: () => editarProg(p.id) }, 'Editar'))
-    ));
+    );
+    tr.addEventListener('dragstart', e => { arrasteDe = i; tr.classList.add('arrastando'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', p.id); });
+    tr.addEventListener('dragend', () => { arrasteDe = null; body.querySelectorAll('tr').forEach(x => x.classList.remove('arrastando', 'alvo-cima', 'alvo-baixo')); });
+    tr.addEventListener('dragover', e => {
+      if (arrasteDe == null || urg(rows[arrasteDe]) !== urg(p)) return;
+      e.preventDefault();
+      const r = tr.getBoundingClientRect(), baixo = e.clientY > r.top + r.height / 2;
+      tr.classList.toggle('alvo-cima', !baixo); tr.classList.toggle('alvo-baixo', baixo);
+    });
+    tr.addEventListener('dragleave', () => tr.classList.remove('alvo-cima', 'alvo-baixo'));
+    tr.addEventListener('drop', e => {
+      e.preventDefault();
+      const de = arrasteDe; if (de == null) return;
+      const baixo = tr.classList.contains('alvo-baixo');
+      let para = i + (baixo ? 1 : 0); if (para > de) para--;
+      if (para !== de) moverProg(rows, de, para);
+    });
+    body.append(tr);
+  });
+}
+let arrasteDe = null;
+// Move um item dentro da lista exibida (já filtrada) e renumera a programação inteira:
+// os itens que não aparecem no filtro ficam onde estavam.
+async function moverProg(rows, de, para) {
+  if (para < 0 || para >= rows.length || de === para) return;
+  if ((rows[de].prioridade > 0) !== (rows[para].prioridade > 0)) {
+    msg('pfMsg', 'Itens urgentes (⚡) sempre passam antes dos normais; mude a prioridade em Editar.', 'aviso'); return;
   }
+  const nova = rows.slice(); const [item] = nova.splice(de, 1); nova.splice(para, 0, item);
+  const visiveis = new Set(rows.map(p => p.id));
+  const fila = nova.slice();
+  const tudo = S.prog.map(p => visiveis.has(p.id) ? fila.shift() : p);
+  const mudou = [];
+  tudo.forEach((p, k) => { if (p.ordem !== k + 1) { mudou.push({ id: p.id, ordem: k + 1 }); p.ordem = k + 1; } });
+  S.prog = tudo; msg('pfMsg', ''); renderProg();
+  if (!mudou.length) return;
+  const res = await Promise.all(mudou.map(u => sb.from('programacao').update({ ordem: u.ordem }).eq('id', u.id)));
+  const erro = res.find(r => r.error)?.error;
+  if (erro) { msg('pfMsg', 'Erro ao salvar a ordem: ' + errText(erro), 'erro'); await loadAll(); }
 }
 $('pfDestino').addEventListener('change', renderProg);
 $('pfStatus').addEventListener('change', renderProg);
