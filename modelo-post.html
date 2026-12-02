@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modelo: post ou vídeo | CT Price TV</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g950:#03361B;--g900:#05471F;--g700:#0A6E35;--neon:#39E26B;--font:"Inter",system-ui,Roboto,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:var(--font);overflow:hidden}
+.brand{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(120% 90% at 80% 10%,#13914A 0%,var(--g700) 35%,var(--g900) 70%,var(--g950) 100%)}
+.brand .top{height:14vh;flex:none;background:url(assets/ct-header.jpg) left center/auto 100% no-repeat,linear-gradient(90deg,#0A6E35,#05471F);box-shadow:0 .4vh 1.6vh rgba(0,0,0,.25)}
+.brand .foot{flex:none;display:flex;justify-content:space-between;align-items:center;padding:2.2vh 7vw;font-size:1.7vw;color:rgba(255,255,255,.8);border-top:1px solid rgba(255,255,255,.15)}
+.post{flex:1;min-height:0;display:grid;grid-template-columns:auto 1fr;gap:3.5vw;align-items:center;padding:5vh 5vw}
+.capa{position:relative;border-radius:2vh;overflow:hidden;box-shadow:0 2vh 5vh rgba(0,0,0,.45);background:#0b2b1f}
+.capa.yt{width:52vw;aspect-ratio:16/9}
+.capa.ig{height:64vh;aspect-ratio:4/5}
+.capa img{width:100%;height:100%;object-fit:cover;display:block}
+.capa .selo{position:absolute;left:2vh;top:2vh;display:flex;align-items:center;gap:1vh;background:rgba(0,0,0,.65);padding:1vh 1.8vh;border-radius:1.2vh;font-weight:700;font-size:2.2vh}
+.capa .play{position:absolute;inset:0;margin:auto;width:13vh;height:9vh;border-radius:2.2vh;background:#FF0033;display:flex;align-items:center;justify-content:center;box-shadow:0 1vh 3vh rgba(0,0,0,.4)}
+.capa .play::after{content:"";border-left:3.4vh solid #fff;border-top:2vh solid transparent;border-bottom:2vh solid transparent;margin-left:.6vh}
+.capa .ph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;background:linear-gradient(135deg,#833AB4,#E1306C 55%,#F77737);font-size:3vh;font-weight:700;text-align:center;padding:4vh}
+.info{min-width:0;max-height:100%;display:flex;flex-direction:column;gap:2.4vh}
+.kicker{font-size:1.6vw;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--neon)}
+.title{font-size:2.7vw;font-weight:800;line-height:1.12;margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.msg{font-size:1.9vw;font-weight:500;line-height:1.35;margin:0;color:rgba(255,255,255,.92);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.qr{display:flex;align-items:center;gap:2vw;margin-top:1vh}
+.qr img{width:16vh;height:16vh;flex:none;background:#fff;border-radius:1.4vh;padding:1vh}
+.qr span{font-size:1.6vw;font-weight:600;line-height:1.3;color:rgba(255,255,255,.9)}
+.qr b{color:var(--neon)}
+.nav{position:fixed;right:1vw;top:1vh;display:flex;gap:8px;z-index:5}
+.nav a{font:600 13px var(--font);color:#fff;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:8px;text-decoration:none}
+</style></head><body>
+<div class="brand">
+  <div class="top"></div>
+  <div class="post" id="post"></div>
+  <div class="foot"><span>CT Price Organização Contábil</span><span id="hora"></span></div>
+</div>
+<div class="nav"><a href="?">Exemplo YouTube</a><a href="?ig">Exemplo Instagram</a></div>
+<script>
+const ig = location.search.includes('ig');
+const YT = 'gNO3xykEfkw';
+document.getElementById('post').innerHTML = ig ? `
+  <div class="capa ig"><div class="ph"><div style="font-size:7vh">📷</div>Aqui entra a imagem do post<br>(o print que vocês anexarem)</div>
+    <div class="selo">📸 Instagram</div></div>
+  <div class="info">
+    <div class="kicker">Novo post no Instagram</div>
+    <h1 class="title">Título (opcional)</h1>
+    <p class="msg">Sua mensagem aparece aqui. Ex.: Confira as novidades da semana e siga a CT Price no Instagram!</p>
+    <div class="qr"><img src="data:image/png;base64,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" alt=""><span>Aponte a câmera do celular<br>para <b>abrir o post</b></span></div>
+  </div>` : `
+  <div class="capa yt"><img src="https://i.ytimg.com/vi/${YT}/maxresdefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${YT}/hqdefault.jpg'" alt="">
+    <div class="play"></div><div class="selo">▶ YouTube</div></div>
+  <div class="info">
+    <div class="kicker">Novo vídeo no YouTube</div>
+    <h1 class="title">Radar Simples | Como saber se seu fornecedor está no Simples Nacional Híbrido?</h1>
+    <p class="msg">Assista e descubra, em poucos minutos, como conferir a situação dos seus fornecedores.</p>
+    <div class="qr"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAV4AAAFeCAIAAABCSeBNAAAHxklEQVR4Xu3dy43kRhBFUbUwZsgP+b+UHzJDQGmrTyLqNR4CyZ4+Zz38ZfUQt4gA6+P1ev0C8G+/WhDg/9waALcGIKMaANUAZFQDoBqAjGoAVAOQ+TH/sx+//5bt58v4648/r5xrs5LzOc973rve5ooat1bj1vXumVfSFwrAFwogoxoA1QBkVAOgGoCMagBUA5BRDcDBm2nI2d6kXePW1Nqt496aDmz+NvbW6tbf5K3jzpp1Vg2AZw1ARjUAqgHIqAZANQAZ1QCoBiCjGoCDahpy1kxizfYmz5pzvjWV2JxzY+965ytq3oXZbNvY+4z2/i+oBsCzBiCjGgDVAGRUA6AagIxqAFQDkFENwMHiNOR3c2vSbm8ebvbM692bO/xuVAPgWQOQUQ2AagAyqgFQDUBGNQCqAcioBuDANOQnPHPu8JZmNZpJymZbcqoB8KwByKgGQDUAGdUAqAYgoxoA1QBkVANwsDgN2UzLfUXPfCth8yk0V3RrZrE552atZnt73qMaAM8agIxqAFQDkFENgGoAMqoBUA1ARjUAB9U0ZDN59t3M83DN7GDzKewdd+96Z81xG82n8EyqAfCsAcioBkA1ABnVAKgGIKMaANUAZFQDcPBmGvIrvtPumZq5w2famztsJgv31vm7/V9QDYBnDUBGNQCqAcioBkA1ABnVAKgGIKMagIM305DNbFkz07Znnmnbm/Db23OjOatmOrDZ9tbf1a3jzpqVnKkGwLMGIKMaANUAZFQDoBqAjGoAVAOQUQ3AQfVL2c/UzIftTX/u7bnRTPjtbdt8gs/UTJ3eohoAzxqAjGoAVAOQUQ2AagAyqgFQDUBGNQAH16Yhm4m3eQ6vmdKb7U003jrnRvMJ7mnmDpsr2jtu89feXJFqADxrADKqAVANQEY1AKoByKgGQDUAGdUAHLyZhmxmvG5pzrmZHms885ybObzG3q+ZN+u859Ys7LwaqgHwrAHIqAZANQAZ1QCoBiCjGgDVAGRUA3Cw+G7IW5OFt2bLZs0cXrNto/kEm0+h2XbW7PmZn0LzvtKZagA8awAyqgFQDUBGNQCqAcioBkA1ABnVABy8mYZsZq1ubXvL3rTcrZXcmx2cNdd7a8+3Jkf3rlc1AJ41ABnVAKgGIKMaANUAZFQDoBqAjGoADj5er9ewMF9xLu3WDN8tzfXOmgm/2TPPuTmrvbVqVrI5K9UAHLg1AG4NQEY1AKoByKgGQDUAGdUAqAYg82YacrY3K3nruHtX1Eza7Wmm5fbsrdXe+ztv2fsEfaEAfKEAMqoBUA1ARjUAqgHIqAZANQAZ1QAcLP5SdqOZh2u23Zst+4purWQzs9hsO/uKe26me1UD4FkDkFENgGoAMqoBUA1ARjUAqgHIqAbgoHo35KyZpWvsTTQ2V9Sc1d5xm2m5W2f1FT1zknI+K9UAeNYAZFQDoBqAjGoAVAOQUQ2AagAyqgE4eOi7IZ85OzhrJt6a67113L3VaPbc2JsNfeaeZ6oBOHBrANwagIxqAFQDkFENgGoAMqoBUA1A5s005J5m/m9vtuyZmrWaNSu5d1bNOc9unfPeFe3xhQLwhQLIqAZANQAZ1QCoBiCjGgDVAGRUA3Cw+EvZe279RnPzFsY9zVk104HNJOVsb8+3jnvrL3bml7KBT/OFAjhwawDcGoCMagBUA5BRDYBqADKqATh4Mw3ZzKU128729twct7E30djM4c32Jin37J3zz7dn1QAcuDUAbg1ARjUAqgHIqAZANQAZ1QCoBiBz7ZeyG7dmB/eOO7t13GaSsplYbY57ayqxud7G3nF9oQB8oQAyqgFQDUBGNQCqAcioBkA1ABnVABwsvhtytjfF1Rx3tjdp19g7q709N5rZ0Ge6dUV+KRv4NF8ogAO3BsCtAcioBkA1ABnVAKgGIKMagIPFd0M2b/hrZiX3tm2uqJksvKVZyVmzGs2n8Ex769yslWoAPGsAMqoBUA1ARjUAqgHIqAZANQAZ1QAcvJmGbKbWmm0be8dt3uHXTLw12z7TM69o7y+nud5morGhGgDPGoCMagBUA5BRDYBqADKqAVANQEY1AAdvpiFvTWLtmSfemnm4vVnJ2TM/o2Yln6mZaNyzt86qAfCsAcioBkA1ABnVAKgGIKMaANUAZFQDcFD9UvbeJFajmQ7cm3hrZiVnzZ6bbZt1bv5ymnNuNOc8a1ay2fN8RaoBOHBrANwagIxqAFQDkFENgGoAMqoBUA1AppqGnO3NeO3Npbmif9pb51t/G/Nx986q0Ux/Np+gLxSALxRARjUAqgHIqAZANQAZ1QCoBiCjGoCDxWnIn08zW7Y3adfsee+Kml8kb97QeWvb2a2zao6rGgDPGoCMagBUA5BRDYBqADKqAVANQEY1AAemIT+hmTt8puaK9iYpZ80539r21vsdm89INQCeNQAZ1QCoBiCjGgDVAGRUA6AagIxqAA4WpyGbSaxbmnNuJu1mzRv+mm33NNOBs71PcG/Pe59+QzUAB24NgFsDkFENgGoAMqoBUA1ARjUAqgHIVNOQe/N/t+xdUTNLN9s751uTlM2sZLMazXFnzZ73tp35QgH4QgFkVAOgGoCMagBUA5BRDYBqADKqATj4eL1eFgb4D9UAHLg1AG4NQEY1AKoByKgGQDUAGdUAqAYg8zcITPJNkzFE/AAAAABJRU5ErkJggg==" alt=""><span>Aponte a câmera do celular<br>para <b>assistir ao vídeo</b></span></div>
+  </div>`;
+const h = () => document.getElementById('hora').textContent = new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Campo_Grande'});
+h(); setInterval(h, 10e3);
+</script></body></html>
