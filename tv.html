@@ -191,7 +191,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.9';
+const VERSAO = 'player-1.10';
 const $ = id => document.getElementById(id);
 const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ctprice-tv-player-auth' } }); // login separado da central
 const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, idx: 0 };
@@ -444,6 +444,11 @@ async function noticias() {
   } catch { return c ? c.d : null; }
 }
 const posNoticias = {};
+const fotoRuim = new Set();
+function fotoCarrega(src) {
+  return new Promise(r => { const i = new Image(); i.referrerPolicy = 'no-referrer'; const t = setTimeout(() => r(false), 6000);
+    i.onload = () => { clearTimeout(t); r(i.naturalWidth > 1); }; i.onerror = () => { clearTimeout(t); r(false); }; i.src = src; });
+}
 async function telaNoticias(m) {
   const d = await noticias();
   const TEMAS = { geral: 'Brasil e mundo', brasil: 'Brasil e mundo', ms: 'Mato Grosso do Sul', economia: 'Economia', esportes: 'Esportes' };
@@ -453,15 +458,22 @@ async function telaNoticias(m) {
   chaves.forEach(k => (d?.fontes?.[k]?.itens || []).forEach((it, i) => itens.push({ ...it, ordem: i, fonte: d.fontes[k].nome })));
   itens.sort((a, b) => a.ordem - b.ordem);
   // na TV ficam melhores as notícias com foto: usa só elas quando houver bastante
-  const comFoto = itens.filter(i => i.imagem);
-  if (comFoto.length >= 4) itens = comFoto;
+  const comFoto = itens.filter(i => i.imagem && !fotoRuim.has(i.imagem));
+  if (comFoto.length >= 2) itens = comFoto;
   const tema = fonte === 'ambos' ? 'MS e Brasil' : (TEMAS[fonte] || 'Notícias');
   if (!itens.length) return brandFrame('Notícias · ' + tema, el('h1', { class: 'title' }, 'Notícias indisponíveis no momento'));
   // cada cartão mostra poucas notícias (1 a 3) e avança a cada exibição
   const qtd = Math.min(3, Math.max(1, +m.conteudo?.qtd || 2));
   const ini = (posNoticias[m.id] || 0) % itens.length;
-  posNoticias[m.id] = ini + qtd;
-  const sel = Array.from({ length: Math.min(qtd, itens.length) }, (_, i) => itens[(ini + i) % itens.length]);
+  // testa a foto antes de mostrar; se não carregar, pula para a próxima notícia com foto
+  const sel = [];
+  for (let k = 0; k < itens.length && sel.length < Math.min(qtd, itens.length) && k < qtd + 8; k++) {
+    const it = itens[(ini + k) % itens.length];
+    if (it.imagem && !(await fotoCarrega(it.imagem))) { fotoRuim.add(it.imagem); if (comFoto.length >= 2) continue; it.imagem = null; }
+    sel.push(it);
+  }
+  posNoticias[m.id] = ini + Math.max(qtd, sel.length);
+  if (!sel.length) sel.push(itens[ini % itens.length]);
   const hora = d.atualizado_em ? fmtHora(new Date(d.atualizado_em)) : '';
   const quando = s => s ? new Date(s).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: TZ }) : '';
   const cards = sel.map(it => el('div', { class: 'nc' },
