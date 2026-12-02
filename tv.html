@@ -191,7 +191,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.8';
+const VERSAO = 'player-1.9';
 const $ = id => document.getElementById(id);
 const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ctprice-tv-player-auth' } }); // login separado da central
 const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, idx: 0 };
@@ -547,7 +547,25 @@ function tempoReal() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tv_grupos' }, agendarRecarga)
     .subscribe();
 }
-async function manterTelaLigada() { try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch {} }
+// Mantém a TV acordada. Algumas TVs (ex.: navegador da LG/webOS) entram em descanso de tela
+// quando ninguém mexe no controle; um vídeo mudo e minúsculo tocando sem parar evita isso.
+let travaTela = null;
+async function manterTelaLigada() {
+  try {
+    if ('wakeLock' in navigator && (!travaTela || travaTela.released)) {
+      travaTela = await navigator.wakeLock.request('screen');
+      travaTela.addEventListener?.('release', () => { travaTela = null; });
+    }
+  } catch {}
+  let v = document.getElementById('acordada');
+  if (!v) {
+    v = el('video', { id: 'acordada', src: document.createElement('video').canPlayType('video/mp4') ? 'assets/acordada.mp4' : 'assets/acordada.webm', muted: true, loop: true, playsinline: true, autoplay: true, 'aria-hidden': 'true',
+      style: 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1' });
+    v.muted = true; document.body.append(v);
+  }
+  if (v.paused) v.play().catch(() => {});
+}
+setInterval(manterTelaLigada, 60e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) manterTelaLigada(); });
 addEventListener('online', () => { status(''); carregar(); });
 addEventListener('offline', () => status('Sem conexão — exibindo a última programação salva'));
@@ -650,7 +668,7 @@ $('formLogin').addEventListener('submit', async e => {
   // pré-visualização de uma tela sem login: tv.html?demo=clima | noticias | relogio | aviso
   const demo = qs.get('demo');
   if (demo) {
-    $('login').hidden = true;
+    $('login').hidden = true; manterTelaLigada();
     const m = { id: 'demo', titulo: 'Reunião geral sexta às 9h', tipo: demo, conteudo: { texto: 'Sala de reuniões do térreo. Presença de todos os setores.', fonte: qs.get('fonte') || 'ms', qtd: qs.get('qtd') || 2 } };
     if (demo === 'post') {
       m.conteudo = { link: qs.get('link') || 'https://www.youtube.com/watch?v=gNO3xykEfkw', titulo_tv: qs.get('titulo') ?? 'Radar Simples | Como saber se seu fornecedor está no Simples Nacional Híbrido?', texto: qs.get('msg') ?? 'Assista e descubra, em poucos minutos, como conferir a situação dos seus fornecedores.' };
