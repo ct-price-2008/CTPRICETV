@@ -15,7 +15,7 @@ Guia completo para humanos (links, contas, TV, próximos passos): `docs/CONTINUA
 
 ## Páginas
 - `central.html` — admin (abas Conteúdo, Programação, TVs e grupos, Equipe, Configurações). Segue o padrão visual CT Price (`assets/ctprice.css` copiado da skill **sem alterar**; `assets/ct-header.jpg`). Sem `alert`/`confirm`: usar botão de confirmação em dois cliques.
-- `tv.html` — player. **Ao mudar o player, incremente `const VERSAO = 'player-1.x'`** (hoje 1.11).
+- `tv.html` — player. **Ao mudar o player, incremente `const VERSAO = 'player-1.x'`** (hoje 1.12).
   - Login próprio (`storageKey: 'ctprice-tv-player-auth'`), um login `tv` para todas as TVs; a TV escolhida fica em `localStorage['ctprice-tv-id']`.
   - Cache offline: IndexedDB (arquivos) + localStorage `ctprice-tv-cache-v2`.
   - Realtime + recarga a cada 2 min; checagem de versão a cada 5 min (compara `BUILD` com `versao.json`).
