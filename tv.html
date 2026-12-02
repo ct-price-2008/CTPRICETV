@@ -44,6 +44,27 @@ body.playing:not(.mouse){cursor:none}
 .brand .text{font-size:3.4vw;font-weight:500;line-height:1.3;white-space:pre-wrap;margin:0;max-height:52vh;overflow:hidden}
 .brand .foot{flex:none;display:flex;justify-content:space-between;align-items:center;padding:2.2vh 7vw;font-size:1.7vw;color:rgba(255,255,255,.8);border-top:1px solid rgba(255,255,255,.15)}
 
+/* post do Instagram / vídeo do YouTube: capa grande + mensagem + QR Code */
+.post{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3vw;align-items:center;padding:3.5vh 4vw}
+.post .capa{position:relative;border-radius:2vh;overflow:hidden;box-shadow:0 2vh 5vh rgba(0,0,0,.45);background:#0b2b1f}
+.post .capa.yt{width:62vw;aspect-ratio:16/9}
+.post .capa.yt img{width:100%;height:100%;object-fit:cover;display:block}
+.post .capa.ig img{display:block;height:72vh;width:auto;max-width:54vw;object-fit:contain}
+.post .selo{position:absolute;left:2vh;top:2vh;display:flex;align-items:center;gap:1vh;background:rgba(0,0,0,.65);padding:1vh 1.8vh;border-radius:1.2vh;font-weight:700;font-size:2.4vh}
+.post .play{position:absolute;inset:0;margin:auto;width:14vh;height:10vh;border-radius:2.4vh;background:#FF0033;display:flex;align-items:center;justify-content:center;box-shadow:0 1vh 3vh rgba(0,0,0,.4)}
+.post .play::after{content:"";border-left:3.8vh solid #fff;border-top:2.2vh solid transparent;border-bottom:2.2vh solid transparent;margin-left:.7vh}
+.post .semcapa{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:14vh;background:linear-gradient(135deg,#282828,#0f0f0f)}
+.post .info{min-width:0;max-height:100%;display:flex;flex-direction:column;gap:2.4vh}
+.post .kick{font-size:1.5vw;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--neon)}
+.post .tit{font-size:2.4vw;font-weight:800;line-height:1.15;margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.post .msg{font-size:1.7vw;font-weight:500;line-height:1.35;margin:0;color:rgba(255,255,255,.92);white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.post .qr{display:flex;align-items:center;gap:1.6vw;margin-top:.6vh}
+.post .qr .cod{flex:none;width:16vh;height:16vh;background:#fff;border-radius:1.4vh;padding:1vh}
+.post .qr .cod svg{width:100%;height:100%;display:block}
+.post .qr span{font-size:1.45vw;font-weight:600;line-height:1.3;color:rgba(255,255,255,.9)}
+.post .qr b{color:var(--neon)}
+.post.largo .info{gap:3vh}
+.post.largo .kick{font-size:2vw}.post.largo .tit{font-size:3.6vw}.post.largo .msg{font-size:2.4vw}.post.largo .qr span{font-size:1.9vw}.post.largo .qr .cod{width:19vh;height:19vh}
 .clock .time{font-size:16vw;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .clock .date{font-size:3.6vw;font-weight:500;color:rgba(255,255,255,.9)}
 .clock .date::first-letter{text-transform:uppercase}
@@ -166,10 +187,11 @@ body.playing:not(.mouse){cursor:none}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="js/config.js"></script>
+<script src="js/qrcode.js"></script>
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.7';
+const VERSAO = 'player-1.8';
 const $ = id => document.getElementById(id);
 const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ctprice-tv-player-auth' } }); // login separado da central
 const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, idx: 0 };
@@ -298,6 +320,51 @@ function brandFrame(kicker, ...content) {
 }
 function telaAviso(m) {
   return brandFrame('Aviso', el('h1', { class: 'title' }, m.titulo), m.conteudo?.texto ? el('p', { class: 'text' }, m.conteudo.texto) : null);
+}
+// ---------- post do Instagram / vídeo do YouTube (mídia tipo 'aviso' com conteudo.link) ----------
+function ytId(link) {
+  const m = String(link || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);
+  return m ? m[1] : null;
+}
+function qrSvg(texto) {
+  try { const q = qrcode(0, 'M'); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch { return null; }
+}
+async function telaPost(m) {
+  const c = m.conteudo || {}, id = c.youtube_id || ytId(c.link);
+  const plat = c.plataforma || (id ? 'youtube' : /instagram\.com/i.test(c.link || '') ? 'instagram' : 'link');
+  let capa;
+  const enviada = m._capa || (m.arquivo_path ? await fileUrl(m.arquivo_path) : null);
+  if (plat === 'youtube' && !enviada) {
+    // maxresdefault nem sempre existe (o YouTube devolve uma imagem cinza de 120px); aí usa a hqdefault
+    const img = el('img', { alt: '', src: `https://i.ytimg.com/vi/${id}/maxresdefault.jpg` });
+    let ok = false;
+    await new Promise(r => {
+      const reserva = () => { if (img.dataset.f) return r(); img.dataset.f = 1; img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; };
+      img.onload = () => { if (img.naturalWidth <= 120) reserva(); else { ok = true; r(); } };
+      img.onerror = reserva;
+      setTimeout(r, 6000);
+    });
+    capa = el('div', { class: 'capa yt' }, ok ? img : el('div', { class: 'semcapa' }, '▶'), el('div', { class: 'play' }), el('div', { class: 'selo' }, '▶ YouTube'));
+  } else if (enviada) {
+    const img = el('img', { alt: '', src: enviada });
+    await new Promise(r => { img.onload = img.onerror = r; setTimeout(r, 5000); });
+    const largo = img.naturalWidth && img.naturalWidth / img.naturalHeight > 1.3;
+    capa = el('div', { class: 'capa ' + (largo ? 'yt' : 'ig') }, img,
+      plat === 'youtube' ? el('div', { class: 'play' }) : null,
+      plat === 'youtube' ? el('div', { class: 'selo' }, '▶ YouTube') : plat === 'instagram' ? el('div', { class: 'selo' }, '📸 Instagram') : null);
+  }
+  const kick = plat === 'youtube' ? 'Novo vídeo no YouTube' : plat === 'instagram' ? 'Novo post no Instagram' : 'Confira';
+  const acao = plat === 'youtube' ? 'assistir ao vídeo' : plat === 'instagram' ? 'abrir o post' : 'abrir o link';
+  const svg = c.link ? qrSvg(c.link) : null;
+  const cod = svg ? el('div', { class: 'cod' }) : null; if (cod) cod.innerHTML = svg;
+  const info = el('div', { class: 'info' },
+    el('div', { class: 'kick' }, kick),
+    c.titulo_tv ? el('h1', { class: 'tit' }, c.titulo_tv) : null,
+    c.texto ? el('p', { class: 'msg' }, c.texto) : null,
+    cod ? el('div', { class: 'qr' }, cod, el('span', null, 'Aponte a câmera do celular', el('br'), 'para ', el('b', null, acao))) : null);
+  const corpo = el('div', { class: 'post' + (!capa || capa.classList.contains('ig') ? ' largo' : '') }, capa, info);
+  return el('div', { class: 'brand' }, el('div', { class: 'top' }), corpo,
+    el('div', { class: 'foot' }, el('span', null, 'CT Price Organização Contábil'), el('span', { 'data-clock': '1' }, fmtHora(new Date()))));
 }
 function telaRelogio() {
   const now = new Date();
@@ -447,7 +514,7 @@ async function exibir(p) {
     await Promise.race([new Promise(r => { v.onended = r; v.onerror = r; }), sleep(limite)]);
     return true;
   }
-  if (m.tipo === 'aviso') { trocar(telaAviso(m)); await sleep(dur); return true; }
+  if (m.tipo === 'aviso') { trocar(m.conteudo?.link ? await telaPost(m) : telaAviso(m)); await sleep(dur); return true; }
   if (m.tipo === 'relogio') { trocar(telaRelogio()); await sleep(dur); return true; }
   if (m.tipo === 'clima') { trocar(await telaClima()); await sleep(dur); return true; }
   if (m.tipo === 'noticias') { trocar(await telaNoticias(m)); await sleep(Math.max(dur, 15000)); return true; }
@@ -585,6 +652,10 @@ $('formLogin').addEventListener('submit', async e => {
   if (demo) {
     $('login').hidden = true;
     const m = { id: 'demo', titulo: 'Reunião geral sexta às 9h', tipo: demo, conteudo: { texto: 'Sala de reuniões do térreo. Presença de todos os setores.', fonte: qs.get('fonte') || 'ms', qtd: qs.get('qtd') || 2 } };
+    if (demo === 'post') {
+      m.conteudo = { link: qs.get('link') || 'https://www.youtube.com/watch?v=gNO3xykEfkw', titulo_tv: qs.get('titulo') ?? 'Radar Simples | Como saber se seu fornecedor está no Simples Nacional Híbrido?', texto: qs.get('msg') ?? 'Assista e descubra, em poucos minutos, como conferir a situação dos seus fornecedores.' };
+      m._capa = qs.get('capa'); trocar(await telaPost(m)); return;
+    }
     trocar(demo === 'clima' ? await telaClima() : demo === 'noticias' ? await telaNoticias(m) : demo === 'aviso' ? telaAviso(m) : telaRelogio());
     return;
   }

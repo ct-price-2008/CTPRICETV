@@ -103,12 +103,13 @@ textarea.ct-input{min-height:96px;resize:vertical}
     <article class="ct-card">
       <div class="ct-card-head">
         <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg></span>
-        <div><h2 class="ct-card-title">Aviso ou widget</h2><p class="ct-card-sub">Texto de aviso, relógio, clima ou notícias.</p></div>
+        <div><h2 class="ct-card-title">Aviso ou widget</h2><p class="ct-card-sub">Texto de aviso, post do Instagram, vídeo do YouTube, relógio, clima ou notícias.</p></div>
       </div>
       <div class="ct-fields">
         <div class="ct-field"><label for="wTipo">Tipo</label>
           <select class="ct-select" id="wTipo">
             <option value="aviso">Aviso de texto</option>
+            <option value="post">Post do Instagram ou vídeo do YouTube</option>
             <option value="relogio">Relógio e data</option>
             <option value="clima">Clima (Campo Grande/MS)</option>
             <option value="noticias">Notícias (g1)</option>
@@ -127,7 +128,9 @@ textarea.ct-input{min-height:96px;resize:vertical}
             <option value="3">3</option>
           </select></div>
         <div class="ct-field"><label for="wTitulo">Título</label><input class="ct-input" id="wTitulo" placeholder="Ex.: Reunião geral sexta"></div>
-        <div class="ct-field span2" id="wTextoBox"><label for="wTexto">Texto do aviso</label><textarea class="ct-input" id="wTexto" placeholder="Escreva o aviso que vai aparecer na TV"></textarea></div>
+        <div class="ct-field span2" id="wLinkBox" hidden><label for="wLink">Link do post ou do vídeo</label><input class="ct-input" id="wLink" type="url" placeholder="https://www.youtube.com/watch?v=…  ou  https://www.instagram.com/p/…"></div>
+        <div class="ct-field span2" id="wCapaBox" hidden><label for="wCapa" id="wCapaLbl">Imagem do post</label><input class="ct-input" id="wCapa" type="file" accept="image/png,image/jpeg,image/webp"><div id="wCapaDica" class="ct-card-sub" style="margin-top:4px"></div></div>
+        <div class="ct-field span2" id="wTextoBox"><label for="wTexto" id="wTextoLbl">Texto do aviso</label><textarea class="ct-input" id="wTexto" placeholder="Escreva o aviso que vai aparecer na TV"></textarea></div>
         <div class="ct-field"><label for="wDestino">Onde passa</label><select class="ct-select destino" id="wDestino"></select></div>
         <div class="ct-field"><label for="wDur">Tempo na tela (seg)</label><input class="ct-input num" id="wDur" inputmode="numeric" placeholder="padrão"></div>
       </div>
@@ -284,6 +287,7 @@ const $ = id => document.getElementById(id);
 const S = { me:null, perfil:null, grupos:[], tvs:[], tvGrupos:[], midias:[], prog:[], perfis:[], config:null, thumbs:{} };
 const DIAS = ['D','S','T','Q','Q','S','S'];
 const DIAS_NOME = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const tipoNome = m => m?.tipo === 'aviso' && m.conteudo?.link ? ({ youtube: 'YouTube', instagram: 'Instagram' }[m.conteudo.plataforma] || 'Link') : TIPO[m?.tipo];
 const TIPO = { imagem:'Imagem', video:'Vídeo', aviso:'Aviso', relogio:'Relógio', clima:'Clima', noticias:'Notícias', pagina:'Página' };
 
 // ---------- helpers ----------
@@ -450,14 +454,42 @@ $('btnUpload').addEventListener('click', async () => {
   await loadAll();
 });
 
+function ytId(link) {
+  const m = String(link || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);
+  return m ? m[1] : null;
+}
+const plataforma = link => ytId(link) ? 'youtube' : /instagram\.com/i.test(link) ? 'instagram' : 'link';
+function postAjustar() {
+  const link = $('wLink').value.trim(), plat = link ? plataforma(link) : '';
+  $('wCapaLbl').textContent = plat === 'youtube' ? 'Capa (opcional)' : 'Imagem do post';
+  $('wCapaDica').textContent = plat === 'youtube' ? '✅ Vídeo do YouTube: a capa vem sozinha. Só anexe uma imagem se quiser trocar.'
+    : plat === 'instagram' ? 'O Instagram não libera a capa automaticamente: anexe o print ou a imagem do post (de preferência na vertical, 1080 × 1350).'
+    : link ? 'Anexe uma imagem para aparecer junto com o link.' : 'Cole o link: no YouTube a capa vem sozinha; no Instagram anexe a imagem do post.';
+}
+$('wLink').addEventListener('input', postAjustar);
+// título do vídeo do YouTube preenchido sozinho (se o campo estiver vazio)
+$('wLink').addEventListener('change', async () => {
+  const id = ytId($('wLink').value); if (!id || ($('wTitulo').value && !$('wTitulo').dataset.auto)) return;
+  for (const u of [`https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=${id}`, `https://noembed.com/embed?url=https://www.youtube.com/watch?v=${id}`]) {
+    try { const r = await fetch(u); if (!r.ok) continue; const j = await r.json(); if (j.title) { $('wTitulo').value = j.title; delete $('wTitulo').dataset.auto; return; } } catch {}
+  }
+});
 $('wTipo').addEventListener('change', () => {
-  $('wTextoBox').hidden = $('wTipo').value !== 'aviso';
+  const post = $('wTipo').value === 'post';
+  $('wTextoBox').hidden = !['aviso', 'post'].includes($('wTipo').value);
+  $('wLinkBox').hidden = $('wCapaBox').hidden = !post;
+  $('wTextoLbl').textContent = post ? 'Mensagem' : 'Texto do aviso';
+  $('wTexto').placeholder = post ? 'Ex.: Assista ao novo vídeo e descubra…' : 'Escreva o aviso que vai aparecer na TV';
+  $('wTitulo').placeholder = post ? 'Ex.: título do vídeo' : 'Ex.: Reunião geral sexta';
+  if (post) postAjustar();
   $('wFonteBox').hidden = $('wQtdBox').hidden = $('wTipo').value !== 'noticias';
-  if (!$('wTitulo').value || $('wTitulo').dataset.auto) { $('wTitulo').value = $('wTipo').value === 'aviso' ? '' : TIPO[$('wTipo').value]; $('wTitulo').dataset.auto = '1'; }
+  if (!$('wTitulo').value || $('wTitulo').dataset.auto) { $('wTitulo').value = ['aviso', 'post'].includes($('wTipo').value) ? '' : TIPO[$('wTipo').value]; $('wTitulo').dataset.auto = '1'; }
 });
 $('wTitulo').addEventListener('input', () => delete $('wTitulo').dataset.auto);
 $('btnWidget').addEventListener('click', async () => {
-  const tipo = $('wTipo').value, titulo = $('wTitulo').value.trim() || TIPO[tipo], texto = $('wTexto').value.trim();
+  const tipo = $('wTipo').value, texto = $('wTexto').value.trim();
+  if (tipo === 'post') return salvarPost();
+  const titulo = $('wTitulo').value.trim() || TIPO[tipo];
   if (tipo === 'aviso' && !texto) { msg('wMsg', 'Escreva o texto do aviso.', 'aviso'); return; }
   const dest = parseDestino($('wDestino').value);
   const { error } = await sb.from('midias').insert({
@@ -469,6 +501,42 @@ $('btnWidget').addEventListener('click', async () => {
   await loadAll();
 });
 
+// post do Instagram / vídeo do YouTube: grava como 'aviso' com link (a TV mostra capa + mensagem + QR Code)
+async function salvarPost() {
+  const link = $('wLink').value.trim(), texto = $('wTexto').value.trim(), tituloTv = $('wTitulo').value.trim();
+  if (!/^https?:\/\/\S+\.\S+/i.test(link)) { msg('wMsg', 'Cole o link completo do post ou do vídeo (começando com https://).', 'aviso'); return; }
+  const plat = plataforma(link), id = ytId(link), f = $('wCapa').files[0];
+  if (plat !== 'youtube' && !f) { msg('wMsg', 'Anexe a imagem do post: o Instagram não libera a capa automaticamente.', 'aviso'); return; }
+  if (f && f.size > 50 * 1024 * 1024) { msg('wMsg', 'A imagem passa de 50 MB.', 'aviso'); return; }
+  const dest = parseDestino($('wDestino').value);
+  $('btnWidget').disabled = true; msg('wMsg', 'Salvando…');
+  let path = null;
+  try {
+    let dim = null;
+    if (f) {
+      const ext = (f.name.split('.').pop() || 'jpg').toLowerCase();
+      path = `${new Date().toISOString().slice(0,7)}/${crypto.randomUUID()}.${ext}`;
+      const up = await sb.storage.from('midias').upload(path, f, { contentType: f.type, upsert: false });
+      if (up.error) { path = null; throw up.error; }
+      dim = await lerDimensoes(f);
+    }
+    const nomePadrao = plat === 'youtube' ? 'Vídeo do YouTube' : plat === 'instagram' ? 'Post do Instagram' : 'Link';
+    const ins = await sb.from('midias').insert({
+      titulo: tituloTv || nomePadrao, tipo: 'aviso', arquivo_path: path,
+      conteudo: { link, plataforma: plat, youtube_id: id, titulo_tv: tituloTv, texto, ...(dim ? { largura: dim.w, altura: dim.h } : {}) },
+      duracao_seg: intOrNull($('wDur').value) || 20, destino_grupo_id: dest.grupo_id, destino_tv_id: dest.tv_id
+    });
+    if (ins.error) throw ins.error;
+    $('wLink').value = ''; $('wCapa').value = ''; $('wTexto').value = ''; $('wTitulo').value = ''; postAjustar();
+    msg('wMsg', 'Adicionado e já na programação.');
+  } catch (e) {
+    if (path) await sb.storage.from('midias').remove([path]);
+    msg('wMsg', 'Não foi possível adicionar: ' + errText(e), 'erro');
+    return;
+  } finally { $('btnWidget').disabled = false; }
+  await loadAll();
+}
+
 function renderLib() {
   const box = $('libList'); box.replaceChildren();
   if (!S.midias.length) { box.append(el('p', { class: 'ct-card-sub' }, 'Nada cadastrado ainda. Envie a primeira imagem ao lado.')); return; }
@@ -477,6 +545,7 @@ function renderLib() {
     let thumb;
     if (m.tipo === 'imagem' && url) thumb = el('img', { src: url, alt: '', loading: 'lazy' });
     else if (m.tipo === 'video' && url) thumb = el('video', { src: url + '#t=1', muted: true, preload: 'metadata' });
+    else if (m.tipo === 'aviso' && m.conteudo?.link && (url || m.conteudo.youtube_id)) thumb = el('img', { src: url || `https://i.ytimg.com/vi/${m.conteudo.youtube_id}/hqdefault.jpg`, alt: '', loading: 'lazy' });
     else thumb = el('span', null, m.tipo === 'aviso' ? (m.conteudo?.texto || '').slice(0, 90)
       : m.tipo === 'noticias' ? 'Notícias · ' + ({ ms: 'MS', geral: 'Geral', brasil: 'Geral', ambos: 'MS + Brasil', economia: 'Economia', esportes: 'Esportes' }[m.conteudo?.fonte || 'ms']) + ' · ' + (m.conteudo?.qtd || 2) + ' por tela' : TIPO[m.tipo]);
     const nProg = S.prog.filter(p => p.midia_id === m.id).length;
@@ -491,7 +560,7 @@ function renderLib() {
       el('div', { class: 'thumb' }, thumb),
       el('div', { class: 'meta' },
         el('b', { title: m.titulo }, m.titulo),
-        el('div', { class: 'row' }, el('span', { class: 'ct-chip' }, TIPO[m.tipo] || m.tipo),
+        el('div', { class: 'row' }, el('span', { class: 'ct-chip' }, tipoNome(m) || m.tipo),
           m.origem !== 'manual' ? el('span', { class: 'ct-chip' }, m.origem) : null,
           el('span', null, nProg + (nProg === 1 ? ' exibição' : ' exibições'))),
         (m.tipo === 'imagem' || m.tipo === 'video') ? resol : null,
@@ -563,7 +632,7 @@ function renderProg() {
         el('button', { class: 'seta', type: 'button', title: 'Descer', 'aria-label': 'Descer', disabled: !podeDescer, onclick: () => moverProg(rows, i, i + 1) }, '↓'),
         el('span', { class: 'pos' }, (p.prioridade > 0 ? '⚡ ' : '') + (i + 1))
       )),
-      el('td', null, el('b', null, m?.titulo || '?'), ' ', el('span', { class: 'ct-chip' }, TIPO[m?.tipo] || '')),
+      el('td', null, el('b', null, m?.titulo || '?'), ' ', el('span', { class: 'ct-chip' }, tipoNome(m) || '')),
       el('td', null, destinoLabel(p.grupo_id, p.tv_id)),
       el('td', { class: 'n' }, p.duracao_seg ? p.duracao_seg + ' s' : (m?.tipo === 'video' ? 'vídeo' : 'padrão')),
       el('td', null, diasTxt(p.dias_semana)),
@@ -620,7 +689,7 @@ function editarProg(id) {
   const p = S.prog.find(x => x.id === id); if (!p) return;
   editId = id;
   const m = S.midias.find(x => x.id === p.midia_id);
-  $('peTitulo').textContent = (m?.titulo || '') + ' · ' + (TIPO[m?.tipo] || '');
+  $('peTitulo').textContent = (m?.titulo || '') + ' · ' + (tipoNome(m) || '');
   $('peDestino').value = p.tv_id ? 't:' + p.tv_id : p.grupo_id ? 'g:' + p.grupo_id : '';
   $('peDur').value = p.duracao_seg || '';
   $('peOrdem').value = p.ordem;
