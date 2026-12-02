@@ -191,7 +191,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.10';
+const VERSAO = 'player-1.11';
 const $ = id => document.getElementById(id);
 const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ctprice-tv-player-auth' } }); // login separado da central
 const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, idx: 0 };
@@ -521,10 +521,13 @@ async function exibir(p) {
     const url = await fileUrl(m.arquivo_path); if (!url) return false;
     const v = el('video', { class: 'main', src: url, playsinline: true, preload: 'auto' });
     trocar(v);
-    try { await v.play(); } catch { v.muted = true; try { await v.play(); } catch { return false; } }
-    const limite = p.duracao_seg ? p.duracao_seg * 1000 : ((m.duracao_seg || 600) + 5) * 1000;
-    await Promise.race([new Promise(r => { v.onended = r; v.onerror = r; }), sleep(limite)]);
-    return true;
+    acordada(false); // algumas TVs só tocam um vídeo por vez
+    try {
+      try { await v.play(); } catch { v.muted = true; try { await v.play(); } catch { return false; } }
+      const limite = p.duracao_seg ? p.duracao_seg * 1000 : ((m.duracao_seg || 600) + 5) * 1000;
+      await Promise.race([new Promise(r => { v.onended = r; v.onerror = r; }), sleep(limite)]);
+      return true;
+    } finally { acordada(true); }
   }
   if (m.tipo === 'aviso') { trocar(m.conteudo?.link ? await telaPost(m) : telaAviso(m)); await sleep(dur); return true; }
   if (m.tipo === 'relogio') { trocar(telaRelogio()); await sleep(dur); return true; }
@@ -572,10 +575,15 @@ async function manterTelaLigada() {
   let v = document.getElementById('acordada');
   if (!v) {
     v = el('video', { id: 'acordada', src: document.createElement('video').canPlayType('video/mp4') ? 'assets/acordada.mp4' : 'assets/acordada.webm', muted: true, loop: true, playsinline: true, autoplay: true, 'aria-hidden': 'true',
-      style: 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1' });
-    v.muted = true; document.body.append(v);
+      // tela inteira, atrás de tudo e quase transparente: a Samsung ignora vídeos minúsculos
+      style: 'position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;opacity:.01;pointer-events:none;z-index:-1' });
+    v.muted = true; document.body.prepend(v);
   }
-  if (v.paused) v.play().catch(() => {});
+  if (v.paused && !v.dataset.pausada) v.play().catch(() => {});
+}
+function acordada(ligar) {
+  const v = document.getElementById('acordada'); if (!v) return;
+  if (ligar) { delete v.dataset.pausada; v.play().catch(() => {}); } else { v.dataset.pausada = '1'; v.pause(); }
 }
 setInterval(manterTelaLigada, 60e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) manterTelaLigada(); });
