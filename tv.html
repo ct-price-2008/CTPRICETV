@@ -192,7 +192,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.12';
+const VERSAO = 'player-1.13';
 const $ = id => document.getElementById(id);
 const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ctprice-tv-player-auth' } }); // login separado da central
 const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, idx: 0 };
@@ -661,19 +661,38 @@ addEventListener('keydown', telaCheia);
   addEventListener('click', conta);
 })();
 
+// mostra a última programação salva enquanto o servidor não responde (sem pedir login de novo)
+let rodandoCache = false;
+function mostrarCache(msg) {
+  status(msg);
+  const c = lsGet(LS_KEY, null);
+  if (rodandoCache || !S.tvId || !c || c.tvId !== S.tvId) return false;
+  Object.assign(S, c); rodandoCache = true; $('login').hidden = true; manterTelaLigada(); loop();
+  return true;
+}
+let iniciado = false;
 async function iniciar() {
   $('login').hidden = true;
   status('Carregando… · ' + VERSAO);
   setTimeout(() => { if ($('status').textContent.startsWith('Carregando') || $('status').textContent === VERSAO) status(''); }, 20000);
-  const { data: perfil } = await sb.from('perfis').select('papel').maybeSingle();
+  const { data: perfil, error } = await sb.from('perfis').select('papel').maybeSingle();
+  if (error) {
+    // falha de rede/servidor NÃO é motivo para deslogar: mostra o que tem salvo e tenta de novo em 30 s
+    console.warn('perfil', error);
+    mostrarCache('Servidor indisponível — tentando de novo…');
+    setTimeout(iniciar, 30e3); return;
+  }
   if (!perfil || !['tv','admin','editor'].includes(perfil.papel)) {
     status(''); $('login').hidden = false; $('lgMsg').textContent = 'Este login não tem acesso às TVs. Peça a um administrador.'; await sb.auth.signOut(); return;
   }
+  status('');
+  if (iniciado) { await carregar(); return; }
+  iniciado = true;
   if (!S.tvId) await escolherTv(); else await carregar();
   tempoReal(); ping(); manterTelaLigada();
   setInterval(ping, 60e3);
   setInterval(carregar, 2 * 60e3);   // confere a programação a cada 2 min (além do aviso em tempo real)
-  loop();
+  if (!rodandoCache) loop();
 }
 
 // ---------- login ----------
@@ -704,10 +723,21 @@ $('formLogin').addEventListener('submit', async e => {
   // link próprio de cada TV (copiado na central): player.html?tv=<id> já abre como aquela TV
   const tvLink = qs.get('tv');
   if (tvLink && /^[0-9a-f-]{36}$/i.test(tvLink)) { S.tvId = tvLink; try { localStorage.setItem(LS_TV, tvLink); } catch {} history.replaceState(null, '', location.pathname); }
-  const { data } = await sb.auth.getSession();
-  if (data.session) iniciar();
-  else if (!navigator.onLine && lsGet(LS_KEY, null)?.tvId === S.tvId && S.tvId) { Object.assign(S, lsGet(LS_KEY)); status('Sem conexão — exibindo a última programação salva'); loop(); }
-  else { $('login').hidden = false; $('lgEmail').focus(); }
+  // abre a sessão salva; se a internet ou o servidor falharem neste momento, NÃO mostra o login:
+  // exibe a última programação salva e tenta de novo a cada 30 s
+  const temLoginSalvo = () => { try { return !!localStorage.getItem('ctprice-tv-player-auth'); } catch { return false; } };
+  const abrir = async () => {
+    let data = null, error = null;
+    try { ({ data, error } = await sb.auth.getSession()); } catch (e) { error = e; }
+    if (data?.session) { iniciar(); return; }
+    if (error || !navigator.onLine || temLoginSalvo()) {
+      console.warn('sessão', error);
+      if (!mostrarCache('Sem conexão — exibindo a última programação salva')) status('Sem conexão — tentando de novo…');
+      setTimeout(abrir, 30e3); return;
+    }
+    $('login').hidden = false; $('lgEmail').focus();
+  };
+  abrir();
 })();
 })();
 </script>
