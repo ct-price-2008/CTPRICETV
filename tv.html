@@ -182,7 +182,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.14';
+const VERSAO = 'player-1.15';
 const $ = id => document.getElementById(id);
 // TVs SEM login (player-1.14): o banco libera só leitura do que está em exibição (supabase/003).
 // Sem sessão não há nada para vencer de madrugada. Apaga a sessão antiga das TVs, se existir,
@@ -515,15 +515,16 @@ async function exibir(p) {
   }
   if (m.tipo === 'video') {
     const url = await fileUrl(m.arquivo_path); if (!url) return false;
+    // TVs LG/Samsung só têm UM decodificador de vídeo: solta o vídeo "acordada" ANTES de criar o vídeo real
+    await acordada(false);
     const v = el('video', { class: 'main', src: url, playsinline: true, preload: 'auto' });
     trocar(v);
-    acordada(false); // algumas TVs só tocam um vídeo por vez
     try {
-      try { await v.play(); } catch { v.muted = true; try { await v.play(); } catch { return false; } }
+      try { await v.play(); } catch { v.muted = true; try { await v.play(); } catch (e) { console.warn('vídeo não tocou', m.titulo, e); return false; } }
       const limite = p.duracao_seg ? p.duracao_seg * 1000 : ((m.duracao_seg || 600) + 5) * 1000;
       await Promise.race([new Promise(r => { v.onended = r; v.onerror = r; }), sleep(limite)]);
       return true;
-    } finally { acordada(true); }
+    } finally { soltarVideo(v); acordada(true); }
   }
   if (m.tipo === 'aviso') { trocar(m.conteudo?.link ? await telaPost(m) : telaAviso(m)); await sleep(dur); return true; }
   if (m.tipo === 'relogio') { trocar(telaRelogio()); await sleep(dur); return true; }
@@ -577,9 +578,17 @@ async function manterTelaLigada() {
   }
   if (v.paused && !v.dataset.pausada) v.play().catch(() => {});
 }
-function acordada(ligar) {
+// libera de verdade o decodificador (pausar não basta na LG/webOS)
+function soltarVideo(v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} }
+async function acordada(ligar) {
   const v = document.getElementById('acordada'); if (!v) return;
-  if (ligar) { delete v.dataset.pausada; v.play().catch(() => {}); } else { v.dataset.pausada = '1'; v.pause(); }
+  if (ligar) {
+    delete v.dataset.pausada;
+    setTimeout(() => { if (v.dataset.pausada) return; if (!v.getAttribute('src')) v.src = v.dataset.src; v.play().catch(() => {}); }, 500);
+  } else {
+    v.dataset.pausada = '1'; if (v.getAttribute('src')) v.dataset.src = v.getAttribute('src');
+    soltarVideo(v); await sleep(300);
+  }
 }
 setInterval(manterTelaLigada, 60e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) manterTelaLigada(); });
