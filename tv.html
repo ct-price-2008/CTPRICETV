@@ -249,14 +249,16 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.24';
+const VERSAO = 'player-1.25';
 const $ = id => document.getElementById(id);
 // TVs SEM login (player-1.14): o banco libera só leitura do que está em exibição (supabase/003).
 // Sem sessão não há nada para vencer de madrugada. Apaga a sessão antiga das TVs, se existir,
 // para o navegador não mandar um token vencido.
 try { localStorage.removeItem('ctprice-tv-player-auth'); } catch {}
 const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
-const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, idx: 0 };
+const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, vurls: {}, erros: [], idx: 0 };
+// últimos erros vão junto no sinal de vida (a central/Claude conseguem ver o que acontece na TV)
+function logErro(msg) { try { S.erros.push(fmtHora(new Date()) + ' ' + String(msg).slice(0, 160)); S.erros = S.erros.slice(-6); console.warn(msg); } catch {} }
 const LS_KEY = 'ctprice-tv-cache-v2';
 const LS_TV = 'ctprice-tv-id';
 try { S.tvId = localStorage.getItem(LS_TV); } catch {}
@@ -308,8 +310,24 @@ async function fileUrl(path) {
   }
   return (S.urls[path] = URL.createObjectURL(blob));
 }
+// vídeos tocam direto do servidor (streaming): baixar tudo para a memória derrubava a TV LG
+async function videoUrl(path) {
+  const c = S.vurls[path];
+  if (c && c.ate > Date.now()) return c.url;
+  try {
+    const { data, error } = await sb.storage.from('midias').createSignedUrl(path, 6 * 3600);
+    if (error || !data?.signedUrl) throw error || new Error('sem link');
+    S.vurls[path] = { url: data.signedUrl, ate: Date.now() + 5 * 3600e3 };
+    return data.signedUrl;
+  } catch (e) {
+    logErro('link do vídeo: ' + (e?.message || e));
+    const blob = await idb.get(path); // sem internet: usa a cópia guardada, se houver
+    return blob ? (S.urls[path] = S.urls[path] || URL.createObjectURL(blob)) : null;
+  }
+}
 async function limparCache() {
-  const usados = new Set(Object.values(S.midias).map(m => m.arquivo_path).filter(Boolean));
+  // vídeos não ficam mais guardados no aparelho (libera espaço e memória)
+  const usados = new Set(Object.values(S.midias).filter(m => m.tipo !== 'video').map(m => m.arquivo_path).filter(Boolean));
   for (const k of await idb.keys()) if (!usados.has(k)) { await idb.del(k); if (S.urls[k]) { URL.revokeObjectURL(S.urls[k]); delete S.urls[k]; } }
 }
 
@@ -335,7 +353,7 @@ async function carregar() {
     S.midias = Object.fromEntries(mid.data.map(m => [m.id, m]));
     lsSet(LS_KEY, { tvId: S.tvId, tv: S.tv, config: S.config, prog: S.prog, midias: S.midias, em: Date.now() });
     // pré-carrega os arquivos para funcionar sem internet
-    for (const m of Object.values(S.midias)) if (m.arquivo_path) await fileUrl(m.arquivo_path);
+    for (const m of Object.values(S.midias)) if (m.arquivo_path && m.tipo !== 'video') await fileUrl(m.arquivo_path);
     limparCache();
     if (S.tv) { const st = $('status').textContent; status(st.startsWith('Carregando') ? VERSAO : (st === VERSAO ? VERSAO : '')); }
   } catch (e) {
@@ -623,15 +641,19 @@ async function exibir(p) {
     await sleep(dur); return true;
   }
   if (m.tipo === 'video') {
-    const url = await fileUrl(m.arquivo_path); if (!url) return false;
+    const url = await videoUrl(m.arquivo_path); if (!url) { logErro('sem vídeo: ' + m.titulo); return false; }
     // TVs LG/Samsung só têm UM decodificador de vídeo: solta o vídeo "acordada" ANTES de criar o vídeo real
     await acordada(false);
     const v = el('video', { class: 'main', src: url, playsinline: true, preload: 'auto' });
     trocar(v);
     try {
-      try { await v.play(); } catch { v.muted = true; try { await v.play(); } catch (e) { console.warn('vídeo não tocou', m.titulo, e); return false; } }
+      try { await v.play(); } catch (e1) {
+        v.muted = true;
+        try { await v.play(); } catch (e) { logErro('vídeo não tocou: ' + m.titulo + ' (' + (e?.name || e) + (v.error ? ' cód ' + v.error.code : '') + ')'); return false; }
+      }
       const limite = p.duracao_seg ? p.duracao_seg * 1000 : ((m.duracao_seg || 600) + 5) * 1000;
-      await Promise.race([new Promise(r => { v.onended = r; v.onerror = r; }), sleep(limite)]);
+      const falhou = await Promise.race([new Promise(r => { v.onended = () => r(false); v.onerror = () => r(true); }), sleep(limite).then(() => false)]);
+      if (falhou) logErro('erro no vídeo: ' + m.titulo + (v.error ? ' cód ' + v.error.code : ''));
       return true;
     } finally { soltarVideo(v); acordada(true); }
   }
@@ -658,7 +680,7 @@ async function loop() {
 // ---------- vida da TV ----------
 async function ping() {
   if (!navigator.onLine || !S.tvId) return;
-  try { await sb.rpc('tv_ping', { p_tv_id: S.tvId, p_info: { versao: VERSAO, tela: `${screen.width}x${screen.height}`, janela: `${innerWidth}x${innerHeight}`, dpr: window.devicePixelRatio || 1, real: `${Math.round(innerWidth * (window.devicePixelRatio || 1))}x${Math.round(innerHeight * (window.devicePixelRatio || 1))}`, ua: navigator.userAgent.slice(0, 200) } }); } catch {}
+  try { await sb.rpc('tv_ping', { p_tv_id: S.tvId, p_info: { versao: VERSAO, tela: `${screen.width}x${screen.height}`, janela: `${innerWidth}x${innerHeight}`, dpr: window.devicePixelRatio || 1, real: `${Math.round(innerWidth * (window.devicePixelRatio || 1))}x${Math.round(innerHeight * (window.devicePixelRatio || 1))}`, ua: navigator.userAgent.slice(0, 200), erros: S.erros } }); } catch {}
 }
 function tempoReal() {
   sb.channel('tv-' + Math.random().toString(36).slice(2))
