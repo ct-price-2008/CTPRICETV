@@ -103,14 +103,13 @@ body.playing:not(.mouse){cursor:none}
 .wx.lt-wx .card .v{color:#fff;font-weight:900}
 .wx.lt-wx .card .i{font-size:5.4vh}
 .wx.lt-wx .card .r{color:#BFE6FF;font-weight:700}
-/* moldura institucional (ltFrame): branco + azul-marinho, sóbrio */
+/* moldura institucional (ltFrame): faixa da nova sede (ct-header.jpg) + fundo claro + painel azul-marinho */
 .lt-frame{position:absolute;inset:0;color:#fff;background:linear-gradient(180deg,#FFFFFF 0%,#F3F6F9 100%)}
-.lt-hd{position:absolute;left:5vw;right:5vw;top:4.6vh;height:13vh;display:flex;align-items:center;justify-content:space-between;border-bottom:.35vh solid #2FBF5B;padding-bottom:2.2vh}
-.lt-hd .logo{height:9.6vh;width:auto;display:block}
-.lt-hd .dir{display:flex;align-items:baseline;gap:2.4vw}
-.lt-hd .cid{color:#0A6E35;font-size:2.8vh;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
-.lt-hd .hora{color:#14294B;font-size:6.8vh;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
-.lt-painel{position:absolute;left:5vw;right:5vw;top:22.5vh;bottom:9vh;border-radius:2.6vh;background:linear-gradient(160deg,#1B3766 0%,#14294B 55%,#0E1E38 100%);box-shadow:0 1.4vh 3.6vh rgba(14,30,56,.28);padding:3vh 2.4vw 2vh;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.lt-hd{position:absolute;left:0;right:0;top:0;height:15vh;display:flex;align-items:center;justify-content:flex-end;padding:0 5vw;background:linear-gradient(90deg,rgba(9,94,46,0) 0,rgba(9,94,46,0) 72vh,#095E2E 91vh,#05471F 100%),url(assets/ct-header.jpg) left center/auto 100% no-repeat,#05471F;box-shadow:0 .4vh 1.6vh rgba(0,0,0,.2)}
+.lt-hd .dir{display:flex;flex-direction:column;align-items:flex-end;gap:.4vh}
+.lt-hd .cid{color:#fff;font-size:2.6vh;font-weight:800;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 .2vh .8vh rgba(0,0,0,.35)}
+.lt-hd .hora{color:#fff;font-size:7vh;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 .2vh .8vh rgba(0,0,0,.35)}
+.lt-painel{position:absolute;left:5vw;right:5vw;top:19.5vh;bottom:9vh;border-radius:2.6vh;background:linear-gradient(160deg,#1B3766 0%,#14294B 55%,#0E1E38 100%);box-shadow:0 1.4vh 3.6vh rgba(14,30,56,.28);padding:3vh 2.4vw 2vh;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .lt-ft{position:absolute;left:5vw;right:5vw;bottom:2.8vh;display:flex;justify-content:space-between;font-size:2vh;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#14294B}
 /* post do YouTube/Instagram na moldura institucional: painel azul-marinho puxando para o verde */
 .lt-post .lt-painel{background:linear-gradient(125deg,#14294B 0%,#14294B 45%,#0B4A3A 78%,#05471F 100%);padding:3vh 2.6vw}
@@ -250,7 +249,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.23';
+const VERSAO = 'player-1.24';
 const $ = id => document.getElementById(id);
 // TVs SEM login (player-1.14): o banco libera só leitura do que está em exibição (supabase/003).
 // Sem sessão não há nada para vencer de madrugada. Apaga a sessão antiga das TVs, se existir,
@@ -378,7 +377,6 @@ const fmtDataLonga = d => d.toLocaleDateString('pt-BR', { weekday: 'long', day: 
 function ltFrame(kicker, ...content) {
   return el('div', { class: 'lt-frame' },
     el('div', { class: 'lt-hd' },
-      el('img', { class: 'logo', src: 'assets/logo-cor.png', alt: 'CT Price Organização Contábil' }),
       el('div', { class: 'dir' }, kicker ? el('div', { class: 'cid' }, kicker) : null, el('div', { class: 'hora', 'data-clock': '1' }, fmtHora(new Date())))),
     el('div', { class: 'lt-painel' }, ...content),
     el('div', { class: 'lt-ft' }, el('span', null, 'CT Price Organização Contábil'), el('span', null, 'Campo Grande/MS')));
