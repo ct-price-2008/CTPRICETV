@@ -163,23 +163,13 @@ body.playing:not(.mouse){cursor:none}
 </head>
 <body>
 
-<div id="login" hidden>
-  <form id="formLogin">
-    <h1>TV CT Price</h1>
-    <p>Entre com o login desta TV. Ele fica salvo e só é pedido uma vez.</p>
-    <label>E-mail<input id="lgEmail" type="email" autocomplete="username" required></label>
-    <label>Senha<input id="lgSenha" type="password" autocomplete="current-password" required></label>
-    <button type="submit" id="btnEntrar">Entrar</button>
-    <div id="lgMsg"></div>
-  </form>
-</div>
-
+<div id="login" hidden></div><!-- TVs não usam mais login (player-1.14) -->
 <div id="escolha" hidden>
   <div class="box">
     <h1>Qual é esta TV?</h1>
     <p>Escolha com as setas do controle e aperte OK. Para trocar depois, aperte OK 5 vezes seguidas durante a exibição.</p>
     <div class="lista" id="listaTvs"></div>
-    <button class="sair" type="button" id="btnSairConta">Sair desta conta</button>
+    <button class="sair" type="button" id="btnSairConta">Esquecer esta TV</button>
   </div>
 </div>
 
@@ -192,9 +182,13 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.13';
+const VERSAO = 'player-1.14';
 const $ = id => document.getElementById(id);
-const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ctprice-tv-player-auth' } }); // login separado da central
+// TVs SEM login (player-1.14): o banco libera só leitura do que está em exibição (supabase/003).
+// Sem sessão não há nada para vencer de madrugada. Apaga a sessão antiga das TVs, se existir,
+// para o navegador não mandar um token vencido.
+try { localStorage.removeItem('ctprice-tv-player-auth'); } catch {}
+const sb = supabase.createClient(CTPRICE_TV.supabaseUrl, CTPRICE_TV.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 const S = { tvId: null, tv: null, grupos: [], config: null, prog: [], midias: {}, urls: {}, idx: 0 };
 const LS_KEY = 'ctprice-tv-cache-v2';
 const LS_TV = 'ctprice-tv-id';
@@ -256,7 +250,7 @@ async function limparCache() {
 async function carregar() {
   try {
     const [tv, gr, cfg, prog] = await Promise.all([
-      sb.from('tvs').select('*').eq('id', S.tvId).maybeSingle(),
+      sb.from('tvs').select('id,nome,local,ativo').eq('id', S.tvId).eq('ativo', true).maybeSingle(),
       sb.from('tv_grupos').select('grupo_id').eq('tv_id', S.tvId),
       sb.from('config').select('*').eq('id', 1).maybeSingle(),
       sb.from('programacao').select('*').order('prioridade', { ascending: false }).order('ordem').order('criado_em')
@@ -640,9 +634,9 @@ function escolherTv() {
   });
   return escolhendo;
 }
-$('btnSairConta').addEventListener('click', async () => {
+$('btnSairConta').addEventListener('click', () => {
   try { localStorage.removeItem(LS_TV); } catch {}
-  lsSet(LS_KEY, null); await sb.auth.signOut(); location.reload();
+  lsSet(LS_KEY, null); location.reload();
 });
 // tela cheia: o navegador só permite depois de um clique ou tecla
 function telaCheia() {
@@ -675,16 +669,8 @@ async function iniciar() {
   $('login').hidden = true;
   status('Carregando… · ' + VERSAO);
   setTimeout(() => { if ($('status').textContent.startsWith('Carregando') || $('status').textContent === VERSAO) status(''); }, 20000);
-  const { data: perfil, error } = await sb.from('perfis').select('papel').maybeSingle();
-  if (error) {
-    // falha de rede/servidor NÃO é motivo para deslogar: mostra o que tem salvo e tenta de novo em 30 s
-    console.warn('perfil', error);
-    mostrarCache('Servidor indisponível — tentando de novo…');
-    setTimeout(iniciar, 30e3); return;
-  }
-  if (!perfil || !['tv','admin','editor'].includes(perfil.papel)) {
-    status(''); $('login').hidden = false; $('lgMsg').textContent = 'Este login não tem acesso às TVs. Peça a um administrador.'; await sb.auth.signOut(); return;
-  }
+  // sem internet ou servidor fora: mostra o que tem salvo e tenta de novo em 30 s
+  if (!navigator.onLine) { mostrarCache('Sem conexão — exibindo a última programação salva'); setTimeout(iniciar, 30e3); return; }
   status('');
   if (iniciado) { await carregar(); return; }
   iniciado = true;
@@ -695,14 +681,6 @@ async function iniciar() {
   if (!rodandoCache) loop();
 }
 
-// ---------- login ----------
-$('formLogin').addEventListener('submit', async e => {
-  e.preventDefault(); $('lgMsg').textContent = ''; $('btnEntrar').disabled = true;
-  const { error } = await sb.auth.signInWithPassword({ email: $('lgEmail').value.trim(), password: $('lgSenha').value });
-  $('btnEntrar').disabled = false;
-  if (error) { $('lgMsg').textContent = error.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos.' : error.message; return; }
-  $('lgSenha').value = ''; iniciar();
-});
 
 (async () => {
   const qs = new URLSearchParams(location.search);
@@ -718,26 +696,12 @@ $('formLogin').addEventListener('submit', async e => {
     trocar(demo === 'clima' ? await telaClima() : demo === 'noticias' ? await telaNoticias(m) : demo === 'aviso' ? telaAviso(m) : telaRelogio());
     return;
   }
-  if (qs.has('sair')) { await sb.auth.signOut(); lsSet(LS_KEY, null); try { localStorage.removeItem(LS_TV); } catch {} S.tvId = null; history.replaceState(null, '', location.pathname); }
+  if (qs.has('sair')) { lsSet(LS_KEY, null); try { localStorage.removeItem(LS_TV); } catch {} S.tvId = null; history.replaceState(null, '', location.pathname); }
   if (qs.has('trocar')) { try { localStorage.removeItem(LS_TV); } catch {} S.tvId = null; history.replaceState(null, '', location.pathname); }
   // link próprio de cada TV (copiado na central): player.html?tv=<id> já abre como aquela TV
   const tvLink = qs.get('tv');
   if (tvLink && /^[0-9a-f-]{36}$/i.test(tvLink)) { S.tvId = tvLink; try { localStorage.setItem(LS_TV, tvLink); } catch {} history.replaceState(null, '', location.pathname); }
-  // abre a sessão salva; se a internet ou o servidor falharem neste momento, NÃO mostra o login:
-  // exibe a última programação salva e tenta de novo a cada 30 s
-  const temLoginSalvo = () => { try { return !!localStorage.getItem('ctprice-tv-player-auth'); } catch { return false; } };
-  const abrir = async () => {
-    let data = null, error = null;
-    try { ({ data, error } = await sb.auth.getSession()); } catch (e) { error = e; }
-    if (data?.session) { iniciar(); return; }
-    if (error || !navigator.onLine || temLoginSalvo()) {
-      console.warn('sessão', error);
-      if (!mostrarCache('Sem conexão — exibindo a última programação salva')) status('Sem conexão — tentando de novo…');
-      setTimeout(abrir, 30e3); return;
-    }
-    $('login').hidden = false; $('lgEmail').focus();
-  };
-  abrir();
+  iniciar();
 })();
 })();
 </script>

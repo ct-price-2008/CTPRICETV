@@ -7,7 +7,8 @@ Guia completo para humanos (links, contas, TV, próximos passos): `docs/CONTINUA
 - Site estático no **GitHub Pages** (repo público `dp4-hue/ctprice-tv`), publicado por `.github/workflows/publicar.yml` a cada push na `main` e a cada 30 min (cron).
   - O workflow copia `*.html`, `assets/`, `js/` para `_site`, grava `versao.json` com o `GITHUB_SHA`, troca `__BUILD__` em `tv.html` e roda `scripts/buscar-noticias.mjs` → `noticias.json` (RSS do g1 não tem CORS).
 - **Supabase** (projeto `rrckjppinswghlwvavvj`): Postgres + RLS, Storage bucket privado `midias` (50 MB; png/jpeg/gif/webp/mp4/webm), Auth e-mail/senha, Realtime (`programacao`, `midias`, `config`, `tv_grupos`).
-  - SQL em `supabase/` (001 e 002 já aplicados). Mudanças novas: arquivo `003_…sql`, e o usuário roda no SQL Editor.
+  - SQL em `supabase/` (001, 002 e 003 aplicados). Mudanças novas: arquivo `004_…sql`, e o usuário roda no SQL Editor.
+  - `003_tvs_sem_login.sql`: papel `anon` lê só o que está em exibição (tvs id/nome/local/ativo, tv_grupos, config, programação ativa, mídias e arquivos dela) e chama `tv_ping`. Nada de escrita sem login.
   - Papéis em `perfis.papel`: `admin`, `editor`, `tv`. Funções: `meu_papel()`, `minha_tv_id()`, `meus_grupos()`, `tv_ping(p_tv_id, p_info)`.
   - Trigger `criar_exibicao_padrao`: toda mídia nova ganha uma linha em `programacao` com duração/validade padrão de `config` (regra de negócio importante para integrações).
   - `integracoes` existe para ferramentas externas postarem imagens; a função de recebimento ainda não foi feita.
@@ -16,7 +17,7 @@ Guia completo para humanos (links, contas, TV, próximos passos): `docs/CONTINUA
 ## Páginas
 - `central.html` — admin (abas Conteúdo, Programação, TVs e grupos, Equipe, Configurações). Segue o padrão visual CT Price (`assets/ctprice.css` copiado da skill **sem alterar**; `assets/ct-header.jpg`). Sem `alert`/`confirm`: usar botão de confirmação em dois cliques.
 - `tv.html` — player. **Ao mudar o player, incremente `const VERSAO = 'player-1.x'`** (hoje 1.12).
-  - Login próprio (`storageKey: 'ctprice-tv-player-auth'`), um login `tv` para todas as TVs; a TV escolhida fica em `localStorage['ctprice-tv-id']`.
+  - **Sem login** desde 1.14 (`persistSession:false`; a sessão do antigo login `tv` vencia de madrugada e a TV caía na tela de login). A TV escolhida fica em `localStorage['ctprice-tv-id']` (link próprio, tela "Qual é esta TV?" ou OK 5 vezes).
   - Cache offline: IndexedDB (arquivos) + localStorage `ctprice-tv-cache-v2`.
   - Realtime + recarga a cada 2 min; checagem de versão a cada 5 min (compara `BUILD` com `versao.json`).
   - Telas: imagem, vídeo (com som; cai para mudo se bloqueado), aviso, post/vídeo (mídia `aviso` com `conteudo.link`: capa + mensagem + QR Code; capa do YouTube vem de i.ytimg.com, a do Instagram é a imagem enviada em `arquivo_path`; QR em `js/qrcode.js`), relógio, clima (Open-Meteo), notícias (`conteudo.fonte` geral/ms/economia/esportes, `conteudo.qtd` 1–3).

@@ -30,7 +30,7 @@ Este é o backup do projeto: o que foi feito, onde está cada coisa e como conti
 | GitHub **dp4-hue** | Dono do repositório e da publicação do site | com você |
 | Supabase (projeto `rrckjppinswghlwvavvj`, região América) | Banco de dados, arquivos, logins | com você |
 | Usuário **admin** da central | Você entra na central com ele | com você (Supabase › Authentication) |
-| Usuário **TV** (papel `tv`) | Um único login para todas as TVs | com você |
+| ~~Usuário **TV** (papel `tv`)~~ | Não é mais usado: desde o player-1.14 as TVs funcionam sem login | pode apagar em Authentication › Users |
 
 - A **chave publicável** do Supabase (`sb_publishable_…`) está em `js/config.js`. Ela é pública de propósito; quem protege os dados são as regras de acesso (RLS) do banco.
 - A **chave secreta / service_role** e a **senha do banco** nunca vão para o código nem para o chat.
@@ -75,7 +75,7 @@ Este é o backup do projeto: o que foi feito, onde está cada coisa e como conti
 ```
 
 - **Hospedagem:** GitHub Pages (`.github/workflows/publicar.yml`). O mesmo fluxo grava `versao.json` e busca as notícias a cada 30 minutos.
-- **Banco:** os scripts `supabase/001_estrutura.sql` e `supabase/002_login_unico_tvs.sql` **já foram rodados**. Mudanças novas no banco: criar `003_….sql` e rodar no SQL Editor do Supabase.
+- **Banco:** os scripts `supabase/001_estrutura.sql`, `002_login_unico_tvs.sql` e `003_tvs_sem_login.sql` **já foram rodados**. Mudanças novas no banco: criar `004_….sql` e rodar no SQL Editor do Supabase.
 - **Exibição automática:** ao subir uma mídia, o banco cria sozinho uma exibição com o tempo padrão (10 s; vídeo usa a própria duração) e validade padrão (7 dias). Isso vale também para integrações futuras.
 - **Programação nova:** chega à TV em segundos (tempo real); se falhar, a TV confere a cada 2 minutos.
 - **Sem internet:** a TV continua com o último conteúdo (cache no aparelho).
