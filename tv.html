@@ -76,7 +76,7 @@ body.playing:not(.mouse){cursor:none}
 .lt-rel .time{font-size:13vw;font-weight:900;line-height:1;letter-spacing:-.01em;color:#fff;font-variant-numeric:tabular-nums}
 .lt-rel .date{font-size:2.9vw;font-weight:800;color:#5CF08A}
 .lt-rel .date::first-letter{text-transform:uppercase}
-.lt-rel .cid{font-size:1.7vw;font-weight:700;color:rgba(255,255,255,.8);letter-spacing:.1em;text-transform:uppercase}
+.lt-rel .cid{font-size:1.8vw;font-weight:800;color:#fff;letter-spacing:.1em;text-transform:uppercase}
 /* clima sobre a arte (assets/fundo-clima.jpg, sem o megafone): painel azul-marinho com tudo em branco */
 .wx.lt-wx{background:#fff url(assets/fundo-clima.jpg) center/100% 100% no-repeat;color:#fff;display:block;padding:0}
 .wx.lt-wx::before{display:none}
@@ -90,10 +90,10 @@ body.playing:not(.mouse){cursor:none}
 .wx.lt-wx .agora .t{font-size:16vh;font-weight:900;color:#fff}
 .wx.lt-wx .agora .t small{font-size:7vh}
 .wx.lt-wx .agora .d{font-size:4.2vh;font-weight:800;color:#5CF08A}
-.wx.lt-wx .agora .s{color:rgba(255,255,255,.85);font-size:3vh;font-weight:600}
+.wx.lt-wx .agora .s{color:#fff;font-size:3vh;font-weight:700}
 .wx.lt-wx .chips{gap:1.1vh;align-content:center}
 .wx.lt-wx .chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);box-shadow:none;backdrop-filter:none;padding:.9vh 1.8vh}
-.wx.lt-wx .chip span{color:rgba(255,255,255,.78);font-size:1.8vh;font-weight:700}
+.wx.lt-wx .chip span{color:#fff;opacity:.92;font-size:1.9vh;font-weight:800}
 .wx.lt-wx .chip b{color:#fff;font-size:3.6vh;font-weight:900}
 .wx.lt-wx .bot{padding:0}
 .wx.lt-wx .bot .sep{background:rgba(255,255,255,.25)}
@@ -103,24 +103,25 @@ body.playing:not(.mouse){cursor:none}
 .wx.lt-wx .card .v{color:#fff;font-weight:900}
 .wx.lt-wx .card .i{font-size:5.4vh}
 .wx.lt-wx .card .r{color:#BFE6FF;font-weight:700}
-/* moldura institucional (ltFrame): azul-marinho sóbrio */
-.lt-frame{position:absolute;inset:0;color:#fff;background:radial-gradient(120% 90% at 85% 0%,#1E3A68 0%,#14294B 45%,#0B1830 100%)}
-.lt-hd{position:absolute;left:5vw;right:5vw;top:5vh;height:12vh;display:flex;align-items:center;justify-content:space-between;border-bottom:.35vh solid #2FBF5B;padding-bottom:2.4vh}
-.lt-hd .logo{height:8.4vh;width:auto;display:block}
+/* moldura institucional (ltFrame): branco + azul-marinho, sóbrio */
+.lt-frame{position:absolute;inset:0;color:#fff;background:linear-gradient(180deg,#FFFFFF 0%,#F3F6F9 100%)}
+.lt-hd{position:absolute;left:5vw;right:5vw;top:4.6vh;height:13vh;display:flex;align-items:center;justify-content:space-between;border-bottom:.35vh solid #2FBF5B;padding-bottom:2.2vh}
+.lt-hd .logo{height:9.6vh;width:auto;display:block}
 .lt-hd .dir{display:flex;align-items:baseline;gap:2.4vw}
-.lt-hd .cid{color:#7FE3A0;font-size:2.8vh;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
-.lt-hd .hora{color:#fff;font-size:6.4vh;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.lt-painel{position:absolute;left:5vw;right:5vw;top:22vh;bottom:10vh;display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.lt-ft{position:absolute;left:5vw;right:5vw;bottom:3.4vh;display:flex;justify-content:space-between;font-size:2vh;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5)}
-.lt-aviso{--k:1;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:safe center;gap:calc(3vh * var(--k));padding:3vh 0 3vh 3vw;overflow:hidden;border-left:.8vh solid #2FBF5B}
+.lt-hd .cid{color:#0A6E35;font-size:2.8vh;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.lt-hd .hora{color:#14294B;font-size:6.8vh;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.lt-painel{position:absolute;left:5vw;right:5vw;top:22.5vh;bottom:9vh;border-radius:2.6vh;background:linear-gradient(160deg,#1B3766 0%,#14294B 55%,#0E1E38 100%);box-shadow:0 1.4vh 3.6vh rgba(14,30,56,.28);padding:3vh 2.4vw 2vh;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.lt-ft{position:absolute;left:5vw;right:5vw;bottom:2.8vh;display:flex;justify-content:space-between;font-size:2vh;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#14294B}
+.lt-aviso{--k:1;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:safe center;gap:calc(3vh * var(--k));padding:2vh 2vw 2vh 3vw;overflow:hidden;border-left:.8vh solid #2FBF5B}
 .lt-aviso .av-tit{color:#fff;font-size:calc(5vw * var(--k));font-weight:900}
 .lt-aviso .av-txt{color:rgba(255,255,255,.92);font-size:calc(3vw * var(--k));font-weight:600}
 .lt-painel .nw.lt-nw{flex:1;padding:0;gap:1.6vh}
 .lt-nw .nc{background:rgba(255,255,255,.05);box-shadow:none;border:1px solid rgba(255,255,255,.1);border-radius:1.4vh}
 .lt-nw .nc .tx{border-top:.4vh solid #2FBF5B}
 .lt-nw .nc .t{color:#fff;font-weight:900}
-.lt-nw .nc .m{color:rgba(255,255,255,.78);font-weight:600}
-.lt-nw .news-src{color:rgba(255,255,255,.55);font-size:1.9vh;font-weight:600}
+.lt-nw .nc .m{color:#fff;font-size:2.5vh;font-weight:700;margin-top:1.2vh}
+.lt-nw .nc .m b{color:#7FE3A0;font-weight:800}
+.lt-nw .news-src{color:rgba(255,255,255,.9);font-size:2.2vh;font-weight:700}
 .clock .time{font-size:16vw;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .clock .date{font-size:3.6vw;font-weight:500;color:rgba(255,255,255,.9)}
 .clock .date::first-letter{text-transform:uppercase}
@@ -237,7 +238,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.20';
+const VERSAO = 'player-1.22';
 const $ = id => document.getElementById(id);
 // TVs SEM login (player-1.14): o banco libera só leitura do que está em exibição (supabase/003).
 // Sem sessão não há nada para vencer de madrugada. Apaga a sessão antiga das TVs, se existir,
@@ -361,11 +362,11 @@ function playlist() {
 // Sempre no horário de Campo Grande, mesmo que a TV esteja com outro fuso
 const fmtHora = d => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
 const fmtDataLonga = d => d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ });
-// moldura institucional (notícias e aviso padrão): tela inteira azul-marinho, logo branco, linha verde fina
+// moldura institucional (notícias e aviso padrão): faixa branca com logo colorido + painel azul-marinho (conversa com relógio e clima)
 function ltFrame(kicker, ...content) {
   return el('div', { class: 'lt-frame' },
     el('div', { class: 'lt-hd' },
-      el('img', { class: 'logo', src: 'assets/logo-branco.png', alt: 'CT Price Organização Contábil' }),
+      el('img', { class: 'logo', src: 'assets/logo-cor.png', alt: 'CT Price Organização Contábil' }),
       el('div', { class: 'dir' }, kicker ? el('div', { class: 'cid' }, kicker) : null, el('div', { class: 'hora', 'data-clock': '1' }, fmtHora(new Date())))),
     el('div', { class: 'lt-painel' }, ...content),
     el('div', { class: 'lt-ft' }, el('span', null, 'CT Price Organização Contábil'), el('span', null, 'Campo Grande/MS')));
@@ -574,7 +575,7 @@ async function telaNoticias(m) {
   const quando = s => s ? new Date(s).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: TZ }) : '';
   const cards = sel.map(it => el('div', { class: 'nc' },
     el('div', { class: 'ph' + (it.imagem ? '' : ' vazio') }, it.imagem ? el('img', { src: it.imagem, alt: '', referrerpolicy: 'no-referrer', onerror: null }) : el('span', null, tema)),
-    el('div', { class: 'tx' }, el('div', { class: 't' }, it.titulo), el('div', { class: 'm' }, it.fonte + (it.data ? ' · ' + quando(it.data) : '')))));
+    el('div', { class: 'tx' }, el('div', { class: 't' }, it.titulo), el('div', { class: 'm' }, it.fonte, it.data ? el('b', null, ' · ' + quando(it.data)) : null))));
   cards.forEach(c => { const im = c.querySelector('img'); if (im) im.addEventListener('error', () => { im.parentNode.classList.add('vazio'); im.replaceWith(el('span', null, tema)); }); });
   return ltFrame('Notícias · ' + tema,
     el('div', { class: 'nw lt-nw' },
