@@ -112,6 +112,18 @@ body.playing:not(.mouse){cursor:none}
 .lt-hd .hora{color:#14294B;font-size:6.8vh;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .lt-painel{position:absolute;left:5vw;right:5vw;top:22.5vh;bottom:9vh;border-radius:2.6vh;background:linear-gradient(160deg,#1B3766 0%,#14294B 55%,#0E1E38 100%);box-shadow:0 1.4vh 3.6vh rgba(14,30,56,.28);padding:3vh 2.4vw 2vh;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .lt-ft{position:absolute;left:5vw;right:5vw;bottom:2.8vh;display:flex;justify-content:space-between;font-size:2vh;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#14294B}
+/* post do YouTube/Instagram na moldura institucional: painel azul-marinho puxando para o verde */
+.lt-post .lt-painel{background:linear-gradient(125deg,#14294B 0%,#14294B 45%,#0B4A3A 78%,#05471F 100%);padding:3vh 2.6vw}
+.lt-post .post{padding:0;gap:2.6vw}
+.lt-post .post .capa{box-shadow:0 1.4vh 3.6vh rgba(0,0,0,.4);outline:.4vh solid rgba(47,191,91,.9);outline-offset:0}
+.lt-post .post .capa.yt{width:50vw}
+.lt-post .post .capa.ig img{height:60vh;max-width:44vw}
+.lt-post .post .kick{color:#5CF08A;font-weight:800}
+.lt-post .post .tit{color:#fff;font-weight:900}
+.lt-post .post .msg{color:#fff;font-weight:600}
+.lt-post .post .qr .cod{border:.5vh solid #2FBF5B}
+.lt-post .post .qr span{color:#fff;font-weight:700}
+.lt-post .post .qr b{color:#5CF08A}
 .lt-aviso{--k:1;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:safe center;gap:calc(3vh * var(--k));padding:2vh 2vw 2vh 3vw;overflow:hidden;border-left:.8vh solid #2FBF5B}
 .lt-aviso .av-tit{color:#fff;font-size:calc(5vw * var(--k));font-weight:900}
 .lt-aviso .av-txt{color:rgba(255,255,255,.92);font-size:calc(3vw * var(--k));font-weight:600}
@@ -238,7 +250,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.22';
+const VERSAO = 'player-1.23';
 const $ = id => document.getElementById(id);
 // TVs SEM login (player-1.14): o banco libera só leitura do que está em exibição (supabase/003).
 // Sem sessão não há nada para vencer de madrugada. Apaga a sessão antiga das TVs, se existir,
@@ -453,8 +465,9 @@ async function telaPost(m) {
     c.texto ? el('p', { class: 'msg' }, c.texto) : null,
     cod ? el('div', { class: 'qr' }, cod, el('span', null, 'Aponte a câmera do celular', el('br'), 'para ', el('b', null, acao))) : null);
   const corpo = el('div', { class: 'post' + (!capa || capa.classList.contains('ig') ? ' largo' : '') }, capa, info);
-  return el('div', { class: 'brand' }, el('div', { class: 'top' }), corpo,
-    el('div', { class: 'foot' }, el('span', null, 'CT Price Organização Contábil'), el('span', { 'data-clock': '1' }, fmtHora(new Date()))));
+  const tela = ltFrame(plat === 'youtube' ? 'YouTube · CT Price' : plat === 'instagram' ? 'Instagram · CT Price' : 'Confira', corpo);
+  tela.classList.add('lt-post');
+  return tela;
 }
 function telaRelogio() {
   const now = new Date();
