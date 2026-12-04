@@ -70,35 +70,39 @@ body.playing:not(.mouse){cursor:none}
 .av-caixa{--k:1;position:absolute;display:flex;flex-direction:column;justify-content:safe center;gap:calc(2.2vh * var(--k));overflow:hidden;text-align:left}
 .av-tit{margin:0;font-weight:800;line-height:1.12;font-size:calc(4vw * var(--k))}
 .av-txt{margin:0;font-weight:500;line-height:1.35;white-space:pre-wrap;font-size:calc(2.5vw * var(--k))}
-/* relógio sobre a arte (assets/fundo-relogio.jpg): quadro branco em 45–97% x 28–82% */
+/* relógio sobre a arte (assets/fundo-relogio.jpg): painel azul-marinho dentro do quadro verde (45–97% x 28–82%) */
 .lt-rel{position:absolute;inset:0;background:#fff url(assets/fundo-relogio.jpg) center/100% 100% no-repeat}
-.lt-rel .quadro{position:absolute;left:45.5%;top:29%;width:51.5%;height:52%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;text-align:center}
-.lt-rel .time{font-size:12.5vw;font-weight:800;line-height:1;letter-spacing:-.02em;color:#14294B;font-variant-numeric:tabular-nums}
-.lt-rel .date{font-size:2.6vw;font-weight:700;color:#139A3B}
+.lt-rel .quadro{position:absolute;left:45.4%;top:28.7%;width:52%;height:52.6%;border-radius:4.4vh;background:linear-gradient(160deg,#1B3766 0%,#14294B 55%,#0E1E38 100%);box-shadow:inset 0 0 0 .5vh rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.8vh;text-align:center}
+.lt-rel .time{font-size:13vw;font-weight:900;line-height:1;letter-spacing:-.01em;color:#fff;font-variant-numeric:tabular-nums}
+.lt-rel .date{font-size:2.9vw;font-weight:800;color:#5CF08A}
 .lt-rel .date::first-letter{text-transform:uppercase}
-.lt-rel .cid{font-size:1.6vw;font-weight:600;color:#5B6776;letter-spacing:.08em;text-transform:uppercase}
-/* clima sobre a arte (assets/fundo-clima.jpg, sem o megafone): logo no alto à esquerda; conteúdo em tons escuros */
-.wx.lt-wx{background:#fff url(assets/fundo-clima.jpg) center/100% 100% no-repeat;color:#14294B;grid-template-rows:1fr 26vh;padding:25vh 6vw 10vh;gap:2.4vh}
+.lt-rel .cid{font-size:1.7vw;font-weight:700;color:rgba(255,255,255,.8);letter-spacing:.1em;text-transform:uppercase}
+/* clima sobre a arte (assets/fundo-clima.jpg, sem o megafone): painel azul-marinho com tudo em branco */
+.wx.lt-wx{background:#fff url(assets/fundo-clima.jpg) center/100% 100% no-repeat;color:#fff;display:block;padding:0}
 .wx.lt-wx::before{display:none}
-.wx.lt-wx .hd{position:absolute;top:8vh;right:6vw;background:none;padding:0;flex-direction:column;align-items:flex-end;gap:.6vh}
-.wx.lt-wx .hd .cid{color:#0A6E35;font-size:3.2vh;font-weight:800}
-.wx.lt-wx .hd .hora{color:#14294B;font-size:7vh;font-weight:800;line-height:1}
-.wx.lt-wx .mid{padding:0;gap:3vw;grid-template-columns:1.1fr 1fr}
-.wx.lt-wx .agora .ico{font-size:19vh;filter:drop-shadow(0 1vh 2vh rgba(20,41,75,.25))}
-.wx.lt-wx .agora .t{font-size:18vh;color:#14294B}
-.wx.lt-wx .agora .d{font-size:4.2vh;color:#05471F}
-.wx.lt-wx .agora .s{color:#2E3B52;font-size:3vh}
-.wx.lt-wx .chips{gap:1.4vh}
-.wx.lt-wx .chip{background:#14294B;border:0;box-shadow:0 .6vh 1.8vh rgba(20,41,75,.25);backdrop-filter:none;padding:1.4vh 2vh}
-.wx.lt-wx .chip span{color:rgba(255,255,255,.72);font-size:1.9vh}
-.wx.lt-wx .chip b{color:#fff;font-size:4vh}
+.wx.lt-wx .hd{position:absolute;top:7vh;right:5vw;background:none;padding:0;flex-direction:column;align-items:flex-end;gap:.4vh}
+.wx.lt-wx .hd .cid{color:#14294B;font-size:3.4vh;font-weight:900}
+.wx.lt-wx .hd .hora{color:#14294B;font-size:8.5vh;font-weight:900;line-height:1}
+.wx.lt-wx .painel{position:absolute;left:4.5%;top:26%;width:91%;height:63.5%;border-radius:3.4vh;background:linear-gradient(160deg,#1B3766 0%,#14294B 55%,#0E1E38 100%);box-shadow:0 1.6vh 4vh rgba(14,30,56,.35);display:grid;grid-template-rows:minmax(0,1fr) 22vh;gap:2.4vh;padding:2.6vh 2.6vw}
+.wx.lt-wx .mid{padding:0;gap:2.6vw;grid-template-columns:1.1fr 1fr}
+.wx.lt-wx .agora{gap:3vh}
+.wx.lt-wx .agora .ico{font-size:16vh;filter:drop-shadow(0 1vh 2vh rgba(0,0,0,.35))}
+.wx.lt-wx .agora .t{font-size:16vh;font-weight:900;color:#fff}
+.wx.lt-wx .agora .t small{font-size:7vh}
+.wx.lt-wx .agora .d{font-size:4.2vh;font-weight:800;color:#5CF08A}
+.wx.lt-wx .agora .s{color:rgba(255,255,255,.85);font-size:3vh;font-weight:600}
+.wx.lt-wx .chips{gap:1.1vh;align-content:center}
+.wx.lt-wx .chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);box-shadow:none;backdrop-filter:none;padding:.9vh 1.8vh}
+.wx.lt-wx .chip span{color:rgba(255,255,255,.78);font-size:1.8vh;font-weight:700}
+.wx.lt-wx .chip b{color:#fff;font-size:3.6vh;font-weight:900}
 .wx.lt-wx .bot{padding:0}
-.wx.lt-wx .bot .sep{background:#9DB0A6}
-.wx.lt-wx .card{background:#05471F;border:0;box-shadow:0 .6vh 1.6vh rgba(3,54,27,.25)}
-.wx.lt-wx .card.dia{background:#14294B}
-.wx.lt-wx .card .q{color:rgba(255,255,255,.8)}
-.wx.lt-wx .card .v{color:#fff}
-.wx.lt-wx .card .r{color:#9fd8ff}
+.wx.lt-wx .bot .sep{background:rgba(255,255,255,.25)}
+.wx.lt-wx .card{background:#0A6E35;border:0;box-shadow:none}
+.wx.lt-wx .card.dia{background:rgba(255,255,255,.12)}
+.wx.lt-wx .card .q{color:#fff;font-weight:700}
+.wx.lt-wx .card .v{color:#fff;font-weight:900}
+.wx.lt-wx .card .i{font-size:5.4vh}
+.wx.lt-wx .card .r{color:#BFE6FF;font-weight:700}
 .clock .time{font-size:16vw;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .clock .date{font-size:3.6vw;font-weight:500;color:rgba(255,255,255,.9)}
 .clock .date::first-letter{text-transform:uppercase}
@@ -215,7 +219,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.17';
+const VERSAO = 'player-1.18';
 const $ = id => document.getElementById(id);
 // TVs SEM login (player-1.14): o banco libera só leitura do que está em exibição (supabase/003).
 // Sem sessão não há nada para vencer de madrugada. Apaga a sessão antiga das TVs, se existir,
@@ -477,6 +481,7 @@ async function telaClima() {
   // arte clara com logo e megafone; conteúdo na área branca
   return el('div', { class: 'wx lt-wx ' + tema },
     el('div', { class: 'hd' }, el('div', { class: 'cid' }, 'Clima · ' + cidade), el('div', { class: 'hora', 'data-clock': '1' }, fmtHora(new Date()))),
+    el('div', { class: 'painel' },
     el('div', { class: 'mid' },
       el('div', { class: 'agora' }, el('div', { class: 'ico' }, ico),
         el('div', null, el('div', { class: 't' }, r(cur.temperature_2m), el('small', null, '°C')),
@@ -489,7 +494,7 @@ async function telaClima() {
         chip('Vento', r(cur.wind_speed_10m) + ' km/h'),
         chip('Nascer do sol', hhmm(d.daily.sunrise?.[0])),
         chip('Pôr do sol', hhmm(d.daily.sunset?.[0])))),
-    el('div', { class: 'bot' }, horas, el('div', { class: 'sep' }), dias));
+    el('div', { class: 'bot' }, horas, el('div', { class: 'sep' }), dias)));
 }
 // notícias: noticias.json é atualizado pelo GitHub a cada 30 min (mesmo site, sem bloqueio)
 async function noticias() {
