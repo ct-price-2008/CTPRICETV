@@ -66,6 +66,10 @@ body.playing:not(.mouse){cursor:none}
 .post .qr b{color:var(--neon)}
 .post.largo .info{gap:3vh}
 .post.largo .kick{font-size:2vw}.post.largo .tit{font-size:3.6vw}.post.largo .msg{font-size:2.4vw}.post.largo .qr span{font-size:1.9vw}.post.largo .qr .cod{width:19vh;height:19vh}
+.av-modelo{position:absolute;inset:0;background:#fff center/100% 100% no-repeat}
+.av-caixa{--k:1;position:absolute;display:flex;flex-direction:column;justify-content:safe center;gap:calc(2.2vh * var(--k));overflow:hidden;text-align:left}
+.av-tit{margin:0;font-weight:800;line-height:1.12;font-size:calc(4vw * var(--k))}
+.av-txt{margin:0;font-weight:500;line-height:1.35;white-space:pre-wrap;font-size:calc(2.5vw * var(--k))}
 .clock .time{font-size:16vw;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .clock .date{font-size:3.6vw;font-weight:500;color:rgba(255,255,255,.9)}
 .clock .date::first-letter{text-transform:uppercase}
@@ -182,7 +186,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.15';
+const VERSAO = 'player-1.16';
 const $ = id => document.getElementById(id);
 // TVs SEM login (player-1.14): o banco libera só leitura do que está em exibição (supabase/003).
 // Sem sessão não há nada para vencer de madrugada. Apaga a sessão antiga das TVs, se existir,
@@ -313,7 +317,30 @@ function brandFrame(kicker, ...content) {
     el('div', { class: 'body' }, kicker ? el('div', { class: 'kicker' }, kicker) : null, ...content),
     el('div', { class: 'foot' }, el('span', null, 'CT Price Organização Contábil'), el('span', { 'data-clock': '1' }, fmtHora(now))));
 }
+// ---------- aviso com modelo de fundo (conteudo.modelo: 'sede' | 'recado') ----------
+// caixa de texto em % da tela, encaixada na área branca de cada arte
+const MODELOS_AVISO = {
+  sede:   { img: 'assets/aviso-sede.jpg',   caixa: { left: 22, top: 44, width: 73, height: 39 }, tit: '#05471F', txt: '#1E2B27' },
+  recado: { img: 'assets/aviso-recado.jpg', caixa: { left: 29, top: 30, width: 58, height: 58 }, tit: '#14294B', txt: '#1F2D45' }
+};
+function telaAvisoModelo(m, mod) {
+  const c = mod.caixa;
+  const caixa = el('div', { class: 'av-caixa', style: `left:${c.left}%;top:${c.top}%;width:${c.width}%;height:${c.height}%` },
+    m.titulo ? el('h1', { class: 'av-tit', style: `color:${mod.tit}` }, m.titulo) : null,
+    m.conteudo?.texto ? el('p', { class: 'av-txt', style: `color:${mod.txt}` }, m.conteudo.texto) : null);
+  const tela = el('div', { class: 'av-modelo', style: `background-image:url("${mod.img}")` }, caixa);
+  // diminui a letra até o texto caber na área branca
+  const ajustar = (n = 0) => {
+    if (!caixa.isConnected) { if (n < 40) setTimeout(() => ajustar(n + 1), 50); return; }
+    let k = 1;
+    while (k > 0.4 && caixa.scrollHeight > caixa.clientHeight + 1) { k -= 0.05; caixa.style.setProperty('--k', k.toFixed(2)); }
+  };
+  setTimeout(ajustar, 0);
+  return tela;
+}
 function telaAviso(m) {
+  const mod = MODELOS_AVISO[m.conteudo?.modelo];
+  if (mod) return telaAvisoModelo(m, mod);
   return brandFrame('Aviso', el('h1', { class: 'title' }, m.titulo), m.conteudo?.texto ? el('p', { class: 'text' }, m.conteudo.texto) : null);
 }
 // ---------- post do Instagram / vídeo do YouTube (mídia tipo 'aviso' com conteudo.link) ----------
@@ -702,6 +729,8 @@ async function iniciar() {
       m.conteudo = { link: qs.get('link') || 'https://www.youtube.com/watch?v=gNO3xykEfkw', titulo_tv: qs.get('titulo') ?? 'Radar Simples | Como saber se seu fornecedor está no Simples Nacional Híbrido?', texto: qs.get('msg') ?? 'Assista e descubra, em poucos minutos, como conferir a situação dos seus fornecedores.' };
       m._capa = qs.get('capa'); trocar(await telaPost(m)); return;
     }
+    if (demo === 'aviso' && qs.get('modelo')) m.conteudo = { ...(m.conteudo || {}), modelo: qs.get('modelo'), texto: qs.get('msg') || m.conteudo?.texto };
+    if (demo === 'aviso' && qs.get('titulo')) m.titulo = qs.get('titulo');
     trocar(demo === 'clima' ? await telaClima() : demo === 'noticias' ? await telaNoticias(m) : demo === 'aviso' ? telaAviso(m) : telaRelogio());
     return;
   }

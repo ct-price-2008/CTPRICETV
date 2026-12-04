@@ -30,6 +30,13 @@
 #progBody tr.arrastando{opacity:.4}
 #progBody tr.alvo-cima td{box-shadow:inset 0 3px 0 var(--ct-green-700)}
 #progBody tr.alvo-baixo td{box-shadow:inset 0 -3px 0 var(--ct-green-700)}
+.modelos{display:flex;gap:12px;flex-wrap:wrap}
+.modelo{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font-size:13px}
+.modelo input{position:absolute;opacity:0;pointer-events:none}
+.modelo .mod-prev{width:150px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:2px solid var(--ct-field-line);display:flex;align-items:center;justify-content:center}
+.modelo .mod-padrao{background:linear-gradient(135deg,#13914A,#05471F);color:#fff;font-weight:800}
+.modelo input:checked ~ .mod-prev{border-color:var(--ct-green-700);box-shadow:0 0 0 3px var(--ct-mint)}
+.modelo input:focus-visible ~ .mod-prev{outline:2px solid var(--ct-green-700);outline-offset:2px}
 .mini.danger{color:var(--ct-bad);border-color:var(--ct-bad)}
 .dias{display:flex;gap:6px;flex-wrap:wrap}
 .dias label{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--ct-field-line);border-radius:8px;cursor:pointer;font-weight:700;margin:0}
@@ -130,6 +137,12 @@ textarea.ct-input{min-height:96px;resize:vertical}
         <div class="ct-field"><label for="wTitulo">Título</label><input class="ct-input" id="wTitulo" placeholder="Ex.: Reunião geral sexta"></div>
         <div class="ct-field span2" id="wLinkBox" hidden><label for="wLink">Link do post ou do vídeo</label><input class="ct-input" id="wLink" type="url" placeholder="https://www.youtube.com/watch?v=…  ou  https://www.instagram.com/p/…"></div>
         <div class="ct-field span2" id="wCapaBox" hidden><label for="wCapa" id="wCapaLbl">Imagem do post</label><input class="ct-input" id="wCapa" type="file" accept="image/png,image/jpeg,image/webp"><div id="wCapaDica" class="ct-card-sub" style="margin-top:4px"></div></div>
+        <div class="ct-field span2" id="wModeloBox"><label>Modelo do aviso</label>
+          <div class="modelos" role="radiogroup" aria-label="Modelo do aviso">
+            <label class="modelo"><input type="radio" name="wModelo" value="" checked><span class="mod-prev mod-padrao">Aviso</span><b>Padrão (verde)</b></label>
+            <label class="modelo"><input type="radio" name="wModelo" value="sede"><img class="mod-prev" src="assets/aviso-sede.jpg" alt=""><b>Nova sede</b></label>
+            <label class="modelo"><input type="radio" name="wModelo" value="recado"><img class="mod-prev" src="assets/aviso-recado.jpg" alt=""><b>Recado</b></label>
+          </div></div>
         <div class="ct-field span2" id="wTextoBox"><label for="wTexto" id="wTextoLbl">Texto do aviso</label><textarea class="ct-input" id="wTexto" placeholder="Escreva o aviso que vai aparecer na TV"></textarea></div>
         <div class="ct-field"><label for="wDestino">Onde passa</label><select class="ct-select destino" id="wDestino"></select></div>
         <div class="ct-field"><label for="wDur">Tempo na tela (seg)</label><input class="ct-input num" id="wDur" inputmode="numeric" placeholder="padrão"></div>
@@ -477,6 +490,7 @@ $('wLink').addEventListener('change', async () => {
 $('wTipo').addEventListener('change', () => {
   const post = $('wTipo').value === 'post';
   $('wTextoBox').hidden = !['aviso', 'post'].includes($('wTipo').value);
+  $('wModeloBox').hidden = $('wTipo').value !== 'aviso';
   $('wLinkBox').hidden = $('wCapaBox').hidden = !post;
   $('wTextoLbl').textContent = post ? 'Mensagem' : 'Texto do aviso';
   $('wTexto').placeholder = post ? 'Ex.: Assista ao novo vídeo e descubra…' : 'Escreva o aviso que vai aparecer na TV';
@@ -486,6 +500,7 @@ $('wTipo').addEventListener('change', () => {
   if (!$('wTitulo').value || $('wTitulo').dataset.auto) { $('wTitulo').value = ['aviso', 'post'].includes($('wTipo').value) ? '' : TIPO[$('wTipo').value]; $('wTitulo').dataset.auto = '1'; }
 });
 $('wTitulo').addEventListener('input', () => delete $('wTitulo').dataset.auto);
+const modeloAviso = () => document.querySelector('input[name=wModelo]:checked')?.value || '';
 $('btnWidget').addEventListener('click', async () => {
   const tipo = $('wTipo').value, texto = $('wTexto').value.trim();
   if (tipo === 'post') return salvarPost();
@@ -493,7 +508,7 @@ $('btnWidget').addEventListener('click', async () => {
   if (tipo === 'aviso' && !texto) { msg('wMsg', 'Escreva o texto do aviso.', 'aviso'); return; }
   const dest = parseDestino($('wDestino').value);
   const { error } = await sb.from('midias').insert({
-    titulo, tipo, conteudo: tipo === 'aviso' ? { texto } : tipo === 'noticias' ? { fonte: $('wFonte').value, qtd: +$('wQtd').value } : {}, duracao_seg: intOrNull($('wDur').value),
+    titulo, tipo, conteudo: tipo === 'aviso' ? { texto, ...(modeloAviso() ? { modelo: modeloAviso() } : {}) } : tipo === 'noticias' ? { fonte: $('wFonte').value, qtd: +$('wQtd').value } : {}, duracao_seg: intOrNull($('wDur').value),
     destino_grupo_id: dest.grupo_id, destino_tv_id: dest.tv_id
   });
   if (error) { msg('wMsg', 'Não foi possível adicionar: ' + errText(error), 'erro'); return; }
@@ -546,6 +561,7 @@ function renderLib() {
     if (m.tipo === 'imagem' && url) thumb = el('img', { src: url, alt: '', loading: 'lazy' });
     else if (m.tipo === 'video' && url) thumb = el('video', { src: url + '#t=1', muted: true, preload: 'metadata' });
     else if (m.tipo === 'aviso' && m.conteudo?.link && (url || m.conteudo.youtube_id)) thumb = el('img', { src: url || `https://i.ytimg.com/vi/${m.conteudo.youtube_id}/hqdefault.jpg`, alt: '', loading: 'lazy' });
+    else if (m.tipo === 'aviso' && ['sede', 'recado'].includes(m.conteudo?.modelo)) thumb = el('img', { src: `assets/aviso-${m.conteudo.modelo}.jpg`, alt: '', loading: 'lazy' });
     else thumb = el('span', null, m.tipo === 'aviso' ? (m.conteudo?.texto || '').slice(0, 90)
       : m.tipo === 'noticias' ? 'Notícias · ' + ({ ms: 'MS', geral: 'Geral', brasil: 'Geral', ambos: 'MS + Brasil', economia: 'Economia', esportes: 'Esportes' }[m.conteudo?.fonte || 'ms']) + ' · ' + (m.conteudo?.qtd || 2) + ' por tela' : TIPO[m.tipo]);
     const nProg = S.prog.filter(p => p.midia_id === m.id).length;
