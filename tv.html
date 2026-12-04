@@ -103,21 +103,24 @@ body.playing:not(.mouse){cursor:none}
 .wx.lt-wx .card .v{color:#fff;font-weight:900}
 .wx.lt-wx .card .i{font-size:5.4vh}
 .wx.lt-wx .card .r{color:#BFE6FF;font-weight:700}
-/* moldura clara (ltFrame): mesma arte e painel do clima */
-.lt-frame{position:absolute;inset:0;background:#fff url(assets/fundo-clima.jpg) center/100% 100% no-repeat;color:#fff}
-.lt-hd{position:absolute;top:7vh;right:5vw;display:flex;flex-direction:column;align-items:flex-end;gap:.4vh}
-.lt-hd .cid{color:#14294B;font-size:3.4vh;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
-.lt-hd .hora{color:#14294B;font-size:8.5vh;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
-.lt-painel{position:absolute;left:4.5%;top:26%;width:91%;height:63.5%;border-radius:3.4vh;background:linear-gradient(160deg,#1B3766 0%,#14294B 55%,#0E1E38 100%);box-shadow:0 1.6vh 4vh rgba(14,30,56,.35);display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.lt-aviso{--k:1;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:safe center;gap:calc(3vh * var(--k));padding:5vh 5vw;overflow:hidden;border-left:1.2vh solid #39E26B}
+/* moldura institucional (ltFrame): azul-marinho sóbrio */
+.lt-frame{position:absolute;inset:0;color:#fff;background:radial-gradient(120% 90% at 85% 0%,#1E3A68 0%,#14294B 45%,#0B1830 100%)}
+.lt-hd{position:absolute;left:5vw;right:5vw;top:5vh;height:12vh;display:flex;align-items:center;justify-content:space-between;border-bottom:.35vh solid #2FBF5B;padding-bottom:2.4vh}
+.lt-hd .logo{height:8.4vh;width:auto;display:block}
+.lt-hd .dir{display:flex;align-items:baseline;gap:2.4vw}
+.lt-hd .cid{color:#7FE3A0;font-size:2.8vh;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.lt-hd .hora{color:#fff;font-size:6.4vh;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.lt-painel{position:absolute;left:5vw;right:5vw;top:22vh;bottom:10vh;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.lt-ft{position:absolute;left:5vw;right:5vw;bottom:3.4vh;display:flex;justify-content:space-between;font-size:2vh;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+.lt-aviso{--k:1;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:safe center;gap:calc(3vh * var(--k));padding:3vh 0 3vh 3vw;overflow:hidden;border-left:.8vh solid #2FBF5B}
 .lt-aviso .av-tit{color:#fff;font-size:calc(5vw * var(--k));font-weight:900}
 .lt-aviso .av-txt{color:rgba(255,255,255,.92);font-size:calc(3vw * var(--k));font-weight:600}
-.lt-nw{flex:1;padding:2.8vh 2.4vw 2vh;gap:1.6vh}
-.lt-nw .nc{background:rgba(255,255,255,.08);box-shadow:none;border:1px solid rgba(255,255,255,.12)}
-.lt-nw .nc .tx{border-top-color:#39E26B}
+.lt-painel .nw.lt-nw{flex:1;padding:0;gap:1.6vh}
+.lt-nw .nc{background:rgba(255,255,255,.05);box-shadow:none;border:1px solid rgba(255,255,255,.1);border-radius:1.4vh}
+.lt-nw .nc .tx{border-top:.4vh solid #2FBF5B}
 .lt-nw .nc .t{color:#fff;font-weight:900}
 .lt-nw .nc .m{color:rgba(255,255,255,.78);font-weight:600}
-.lt-nw .news-src{color:rgba(255,255,255,.7);font-size:2vh;font-weight:600}
+.lt-nw .news-src{color:rgba(255,255,255,.55);font-size:1.9vh;font-weight:600}
 .clock .time{font-size:16vw;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .clock .date{font-size:3.6vw;font-weight:500;color:rgba(255,255,255,.9)}
 .clock .date::first-letter{text-transform:uppercase}
@@ -234,7 +237,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.19';
+const VERSAO = 'player-1.20';
 const $ = id => document.getElementById(id);
 // TVs SEM login (player-1.14): o banco libera só leitura do que está em exibição (supabase/003).
 // Sem sessão não há nada para vencer de madrugada. Apaga a sessão antiga das TVs, se existir,
@@ -358,11 +361,14 @@ function playlist() {
 // Sempre no horário de Campo Grande, mesmo que a TV esteja com outro fuso
 const fmtHora = d => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
 const fmtDataLonga = d => d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ });
-// moldura no padrão das telas novas: arte clara da CT Price (logo no alto) + painel azul-marinho
+// moldura institucional (notícias e aviso padrão): tela inteira azul-marinho, logo branco, linha verde fina
 function ltFrame(kicker, ...content) {
   return el('div', { class: 'lt-frame' },
-    el('div', { class: 'lt-hd' }, kicker ? el('div', { class: 'cid' }, kicker) : null, el('div', { class: 'hora', 'data-clock': '1' }, fmtHora(new Date()))),
-    el('div', { class: 'lt-painel' }, ...content));
+    el('div', { class: 'lt-hd' },
+      el('img', { class: 'logo', src: 'assets/logo-branco.png', alt: 'CT Price Organização Contábil' }),
+      el('div', { class: 'dir' }, kicker ? el('div', { class: 'cid' }, kicker) : null, el('div', { class: 'hora', 'data-clock': '1' }, fmtHora(new Date())))),
+    el('div', { class: 'lt-painel' }, ...content),
+    el('div', { class: 'lt-ft' }, el('span', null, 'CT Price Organização Contábil'), el('span', null, 'Campo Grande/MS')));
 }
 function brandFrame(kicker, ...content) {
   const now = new Date();
