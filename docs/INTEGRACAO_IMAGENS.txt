@@ -1,0 +1,206 @@
+=====================================================================
+CT PRICE TV — COMO DISPARAR IMAGENS AUTOMATICAMENTE PARA AS TVs
+(instruções para a ferramenta que gera as imagens)
+=====================================================================
+
+OBJETIVO
+--------
+Esta ferramenta gera imagens e as envia SOZINHA para o painel das TVs da
+CT Price (CT Price TV). Em cada envio ela escolhe ONDE a imagem passa:
+um grupo de TVs, uma TV específica ou todas. A imagem entra na Biblioteca
+e na Programação na hora, e as TVs começam a exibir em até 2 minutos.
+
+Nada de login ou senha: o envio usa a chave pública do painel + um TOKEN
+secreto desta ferramenta.
+
+
+1) PADRÃO DA IMAGEM (obrigatório)
+---------------------------------
+- Tamanho: 1920 x 1080 pixels (16:9, paisagem). Exatamente esse tamanho.
+- Formato: PNG (preferido) ou JPG/WEBP. Até 10 MB (ideal < 3 MB).
+- Cores sRGB. Sem transparência (fundo sólido).
+- Margem de segurança: 96 px em todos os lados sem texto importante
+  (algumas TVs cortam as bordas).
+- Canto inferior direito (área de 320 x 70 px): a TV mostra ali um número
+  de versão pequeno; não colocar informação nessa área.
+- Texto: mínimo 40 px de altura; títulos de 72 a 110 px; no máximo
+  ~25 palavras por imagem. É lido de longe, numa TV.
+- Fonte: Inter (ou Montserrat/Roboto), pesos 700 a 900 para títulos,
+  600 para textos.
+
+Identidade visual (mesmo padrão das telas atuais das TVs):
+- Azul-marinho (principal):  #14294B
+  painel em degradê:         #1B3766 -> #14294B -> #0E1E38 (160°)
+- Verde CT Price:            #0A6E35 (escuro), #05471F (mais escuro)
+- Verde destaque (detalhes): #2FBF5B, verde-claro em texto sobre azul: #5CF08A
+- Branco:                    #FFFFFF; fundo claro: #F3F6F9
+- Layout recomendado: fundo branco/claro; faixa/topo com a marca
+  "CT PRICE Organização Contábil"; conteúdo dentro de um painel
+  azul-marinho com cantos arredondados (raio ~40 px) e texto BRANCO;
+  um detalhe fino em verde (linha de 6 px ou barra lateral).
+- Contraste alto: texto branco sobre azul-marinho, ou azul-marinho
+  sobre branco. Nunca texto cinza claro (fica apagado na TV).
+
+
+2) DADOS DE CONEXÃO
+-------------------
+URL do projeto:  https://rrckjppinswghlwvavvj.supabase.co
+Chave pública:   sb_publishable_945wUM71N4GY2br3sB19MQ_tQ_bC3HF
+Token:           <COLE_AQUI_O_TOKEN_DA_FERRAMENTA>   (começa com "ctp_")
+
+O TOKEN É SECRETO: guarde como variável/segredo da ferramenta. Não
+publique em página aberta, repositório público, print ou e-mail.
+Se vazar, o administrador gera outro e o antigo deixa de valer.
+
+Em todas as chamadas, enviar os cabeçalhos:
+  apikey: <chave pública>
+  Authorization: Bearer <chave pública>
+
+
+3) ONDE A IMAGEM PASSA (campo "destino")
+----------------------------------------
+- "todas"                      -> todas as TVs
+- "grupo:RECEPÇÃO"             -> todas as TVs do grupo RECEPÇÃO
+- "grupo:TODAS AS INTERNAS"    -> todas as TVs do grupo TODAS AS INTERNAS
+- "tv:PLANEJAMENTO"            -> só a TV PLANEJAMENTO
+- vazio/null                   -> destino padrão configurado para o token
+                                  (se não houver, todas as TVs)
+
+Grupos hoje: RECEPÇÃO, TODAS AS INTERNAS
+TVs hoje: CONTROLADORIA, DIRETORIA TÉCNICA, FISCO - CONTÁBIL,
+FISCO - CONTÁBIL2, MARCELO, PLANEJAMENTO, RECEPÇÃO, REFEITÓRIO,
+SALAS DE REUNIÕES, YSABELLA
+
+Atenção: "RECEPÇÃO" é nome de grupo E de TV. Sempre use o prefixo
+"grupo:" ou "tv:". Maiúsculas/minúsculas não importam; acentos sim.
+A lista atualizada pode ser consultada a qualquer momento (passo 0).
+
+
+4) O ENVIO — 3 CHAMADAS (+ uma opcional)
+----------------------------------------
+Passo 0 (opcional) — listar grupos e TVs válidos
+  POST https://rrckjppinswghlwvavvj.supabase.co/rest/v1/rpc/integracao_destinos
+  Content-Type: application/json
+  Corpo: {"p_token": "<TOKEN>"}
+  Resposta: {"grupos": [...], "tvs": [...]}
+
+Passo 1 — pedir autorização para enviar UM arquivo
+  POST https://rrckjppinswghlwvavvj.supabase.co/rest/v1/rpc/integracao_iniciar
+  Content-Type: application/json
+  Corpo: {"p_token": "<TOKEN>", "p_formato": "png"}      (png | jpg | webp)
+  Resposta: {"caminho": "integracoes/ferramenta-marcelo/2026-12/<id>.png",
+             "bucket": "midias", "expira_em": "..."}
+  A autorização vale 30 minutos e serve para UM arquivo.
+
+Passo 2 — enviar o arquivo para o caminho autorizado
+  POST https://rrckjppinswghlwvavvj.supabase.co/storage/v1/object/midias/<caminho>
+  Content-Type: image/png   (ou image/jpeg / image/webp, igual ao formato)
+  x-upsert: false
+  Corpo: os bytes da imagem (binário puro, não base64, não multipart)
+  Resposta 200 = enviado.
+
+Passo 3 — publicar (entra na Biblioteca e na Programação)
+  POST https://rrckjppinswghlwvavvj.supabase.co/rest/v1/rpc/integracao_publicar
+  Content-Type: application/json
+  Corpo:
+  {
+    "p_token": "<TOKEN>",
+    "p_caminho": "<caminho do passo 1>",
+    "p_titulo": "Aniversariantes de Dezembro",     (aparece na Central)
+    "p_destino": "grupo:TODAS AS INTERNAS",        (ver item 3)
+    "p_duracao_seg": 15,                           (opcional, 3 a 600; padrão 10)
+    "p_validade_dias": 7,                          (opcional, 1 a 365; padrão 365)
+    "p_inicio_em": "2026-12-08T08:00:00-04:00"     (opcional; padrão agora)
+  }
+  Resposta: {"ok": true, "midia_id": "...", "programacao_id": "...",
+             "destino": "grupo TODAS AS INTERNAS"}
+
+Dicas:
+- Defina p_validade_dias para comunicados com prazo (ex.: 1 dia para
+  "reunião hoje"), para a TV não ficar exibindo coisa vencida.
+- Horários em Campo Grande/MS (UTC-04:00).
+
+
+5) EXEMPLO PRONTO (JavaScript / Node 18+)
+-----------------------------------------
+const URL = 'https://rrckjppinswghlwvavvj.supabase.co';
+const KEY = 'sb_publishable_945wUM71N4GY2br3sB19MQ_tQ_bC3HF';
+const TOKEN = process.env.CTPRICE_TV_TOKEN;   // segredo da ferramenta
+const H = { apikey: KEY, Authorization: 'Bearer ' + KEY };
+
+async function rpc(nome, corpo) {
+  const r = await fetch(`${URL}/rest/v1/rpc/${nome}`, {
+    method: 'POST', headers: { ...H, 'Content-Type': 'application/json' },
+    body: JSON.stringify(corpo)
+  });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && j.message) || `Erro ${r.status} em ${nome}`);
+  return j;
+}
+
+// bytes: Buffer/Uint8Array/Blob de uma imagem 1920x1080
+async function dispararImagem(bytes, { titulo, destino, duracao, validadeDias, inicio, formato = 'png' }) {
+  const { caminho } = await rpc('integracao_iniciar', { p_token: TOKEN, p_formato: formato });
+  const tipo = formato === 'jpg' ? 'image/jpeg' : 'image/' + formato;
+  const up = await fetch(`${URL}/storage/v1/object/midias/${caminho}`, {
+    method: 'POST', headers: { ...H, 'Content-Type': tipo, 'x-upsert': 'false' }, body: bytes
+  });
+  if (!up.ok) throw new Error('Falha no envio do arquivo: ' + up.status + ' ' + await up.text());
+  return rpc('integracao_publicar', {
+    p_token: TOKEN, p_caminho: caminho, p_titulo: titulo, p_destino: destino,
+    p_duracao_seg: duracao ?? null, p_validade_dias: validadeDias ?? null, p_inicio_em: inicio ?? null
+  });
+}
+
+// uso:
+// await dispararImagem(fs.readFileSync('aviso.png'),
+//   { titulo: 'Reunião geral', destino: 'grupo:TODAS AS INTERNAS', duracao: 15, validadeDias: 2 });
+
+
+6) EXEMPLO (Python 3)
+---------------------
+import os, requests
+URL='https://rrckjppinswghlwvavvj.supabase.co'
+KEY='sb_publishable_945wUM71N4GY2br3sB19MQ_tQ_bC3HF'
+TOKEN=os.environ['CTPRICE_TV_TOKEN']
+H={'apikey':KEY,'Authorization':'Bearer '+KEY}
+
+def rpc(nome, corpo):
+    r=requests.post(f'{URL}/rest/v1/rpc/{nome}',json=corpo,headers=H,timeout=30)
+    if not r.ok: raise RuntimeError(r.json().get('message', r.text))
+    return r.json()
+
+def disparar(caminho_arquivo, titulo, destino, duracao=None, validade_dias=None):
+    fmt=caminho_arquivo.rsplit('.',1)[-1].lower().replace('jpeg','jpg')
+    cam=rpc('integracao_iniciar',{'p_token':TOKEN,'p_formato':fmt})['caminho']
+    tipo='image/jpeg' if fmt=='jpg' else 'image/'+fmt
+    with open(caminho_arquivo,'rb') as f:
+        up=requests.post(f'{URL}/storage/v1/object/midias/{cam}',data=f.read(),
+                         headers={**H,'Content-Type':tipo,'x-upsert':'false'},timeout=60)
+    up.raise_for_status()
+    return rpc('integracao_publicar',{'p_token':TOKEN,'p_caminho':cam,'p_titulo':titulo,
+               'p_destino':destino,'p_duracao_seg':duracao,'p_validade_dias':validade_dias})
+
+
+7) ERROS COMUNS
+---------------
+- "Token inválido"                 -> token errado, desativado ou trocado.
+- "Destino não encontrado: X"      -> nome do grupo/TV diferente; use o passo 0.
+- "Formato não aceito"             -> use png, jpg ou webp.
+- Upload 400/403 (passo 2)         -> caminho diferente do autorizado, autorização
+                                      vencida (30 min) ou já usada; refaça o passo 1.
+- "Arquivo ainda não foi enviado"  -> o passo 2 falhou; envie antes de publicar.
+- "Esta imagem já foi publicada"   -> cada autorização publica uma vez só.
+- "Muitos envios na última hora"   -> limite de 60 envios/hora por ferramenta.
+
+
+8) TESTE ANTES DE USAR DE VERDADE
+---------------------------------
+1. Gere uma imagem de teste 1920x1080 no padrão acima, título "TESTE INTEGRAÇÃO".
+2. Dispare para "tv:PLANEJAMENTO" com p_validade_dias = 1.
+3. Confira na Central (https://dp4-hue.github.io/ctprice-tv/central.html),
+   aba Conteúdo/Programação: ela aparece com a origem "integracao:...".
+4. Confira na TV em até 2 minutos.
+5. Depois apague o teste pela Central.
+
+Central (gestão, com login): https://dp4-hue.github.io/ctprice-tv/central.html
