@@ -27,18 +27,18 @@ body.playing:not(.mouse){cursor:none}
 [hidden]{display:none!important}
 
 /* palco */
-#stage{position:fixed;inset:0}
-.slide{position:absolute;inset:0;opacity:0;transition:opacity .8s ease}
+#stage{position:fixed;top:0;right:0;bottom:0;left:0}
+.slide{position:absolute;top:0;right:0;bottom:0;left:0;opacity:0;transition:opacity .8s ease}
 .slide.on{opacity:1}
-.slide .bg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(30px) brightness(.45)}
-.slide img.main,.slide video.main{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.slide .bg{position:absolute;top:-40px;right:-40px;bottom:-40px;left:-40px;background-size:cover;background-position:center;filter:blur(30px) brightness(.45)}
+.slide img.main,.slide video.main{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:contain}
 
 /* telas em verde CT Price (aviso, relógio, clima, ocioso) */
-.brand{position:absolute;inset:0;display:flex;flex-direction:column;
+.brand{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;
   background:radial-gradient(120% 90% at 80% 10%,#13914A 0%,var(--g700) 35%,var(--g900) 70%,var(--g950) 100%)}
 /* cabeçalho: a imagem inteira na altura da faixa (sem cortar o logo); o resto da faixa continua no verde */
 .brand .top{height:14vh;flex:none;background:url(assets/ct-header.jpg) left center/auto 100% no-repeat,linear-gradient(90deg,#0A6E35,#05471F);box-shadow:0 .4vh 1.6vh rgba(0,0,0,.25)}
-.brand .body{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;padding:4vh 7vw;gap:3vh}
+.brand .body{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;justify-content:center;justify-content:safe center;padding:4vh 7vw;gap:3vh}
 .brand .kicker{font-size:2.4vw;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--neon)}
 .brand .title{font-size:5vw;font-weight:800;line-height:1.08;margin:0}
 .brand .text{font-size:3.4vw;font-weight:500;line-height:1.3;white-space:pre-wrap;margin:0;max-height:52vh;overflow:hidden}
@@ -47,11 +47,11 @@ body.playing:not(.mouse){cursor:none}
 /* post do Instagram / vídeo do YouTube: capa grande + mensagem + QR Code */
 .post{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:3vw;align-items:center;padding:3.5vh 4vw}
 .post .capa{position:relative;border-radius:2vh;overflow:hidden;box-shadow:0 2vh 5vh rgba(0,0,0,.45);background:#0b2b1f}
-.post .capa.yt{width:62vw;aspect-ratio:16/9}
+.post .capa.yt{width:62vw;height:34.875vw}
 .post .capa.yt img{width:100%;height:100%;object-fit:cover;display:block}
 .post .capa.ig img{display:block;height:72vh;width:auto;max-width:54vw;object-fit:contain}
 .post .selo{position:absolute;left:2vh;top:2vh;display:flex;align-items:center;gap:1vh;background:rgba(0,0,0,.65);padding:1vh 1.8vh;border-radius:1.2vh;font-weight:700;font-size:2.4vh}
-.post .play{position:absolute;inset:0;margin:auto;width:14vh;height:10vh;border-radius:2.4vh;background:#FF0033;display:flex;align-items:center;justify-content:center;box-shadow:0 1vh 3vh rgba(0,0,0,.4)}
+.post .play{position:absolute;top:0;right:0;bottom:0;left:0;margin:auto;width:14vh;height:10vh;border-radius:2.4vh;background:#FF0033;display:flex;align-items:center;justify-content:center;box-shadow:0 1vh 3vh rgba(0,0,0,.4)}
 .post .play::after{content:"";border-left:3.8vh solid #fff;border-top:2.2vh solid transparent;border-bottom:2.2vh solid transparent;margin-left:.7vh}
 .post .semcapa{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:14vh;background:linear-gradient(135deg,#282828,#0f0f0f)}
 .post .info{min-width:0;max-height:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:2.4vh}
@@ -66,12 +66,12 @@ body.playing:not(.mouse){cursor:none}
 .post .qr b{color:var(--neon)}
 .post.largo .info{gap:3vh}
 .post.largo .kick{font-size:2vw}.post.largo .tit{font-size:3.6vw}.post.largo .msg{font-size:2.4vw}.post.largo .qr span{font-size:1.9vw}.post.largo .qr .cod{width:19vh;height:19vh}
-.av-modelo{position:absolute;inset:0;background:#fff center/100% 100% no-repeat}
-.av-caixa{--k:1;position:absolute;display:flex;flex-direction:column;justify-content:safe center;gap:calc(2.2vh * var(--k));overflow:hidden;text-align:left}
+.av-modelo{position:absolute;top:0;right:0;bottom:0;left:0;background:#fff center/100% 100% no-repeat}
+.av-caixa{--k:1;position:absolute;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;gap:calc(2.2vh * var(--k));overflow:hidden;text-align:left}
 .av-tit{margin:0;font-weight:800;line-height:1.12;font-size:calc(4vw * var(--k))}
 .av-txt{margin:0;font-weight:500;line-height:1.35;white-space:pre-wrap;font-size:calc(2.5vw * var(--k))}
 /* relógio sobre a arte (assets/fundo-relogio.jpg): painel azul-marinho dentro do quadro verde (45–97% x 28–82%) */
-.lt-rel{position:absolute;inset:0;background:#fff url(assets/fundo-relogio.jpg) center/100% 100% no-repeat}
+.lt-rel{position:absolute;top:0;right:0;bottom:0;left:0;background:#fff url(assets/fundo-relogio.jpg) center/100% 100% no-repeat}
 .lt-rel .quadro{position:absolute;left:45.4%;top:28.7%;width:52%;height:52.6%;border-radius:4.4vh;background:linear-gradient(160deg,#1B3766 0%,#14294B 55%,#0E1E38 100%);box-shadow:inset 0 0 0 .5vh rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.8vh;text-align:center}
 .lt-rel .time{font-size:13vw;font-weight:900;line-height:1;letter-spacing:-.01em;color:#fff;font-variant-numeric:tabular-nums}
 .lt-rel .date{font-size:2.9vw;font-weight:800;color:#5CF08A}
@@ -104,7 +104,7 @@ body.playing:not(.mouse){cursor:none}
 .wx.lt-wx .card .i{font-size:5.4vh}
 .wx.lt-wx .card .r{color:#BFE6FF;font-weight:700}
 /* moldura institucional (ltFrame): faixa da nova sede (ct-header.jpg) + fundo claro + painel azul-marinho */
-.lt-frame{position:absolute;inset:0;color:#fff;background:linear-gradient(180deg,#FFFFFF 0%,#F3F6F9 100%)}
+.lt-frame{position:absolute;top:0;right:0;bottom:0;left:0;color:#fff;background:linear-gradient(180deg,#FFFFFF 0%,#F3F6F9 100%)}
 .lt-hd{position:absolute;left:0;right:0;top:0;height:15vh;display:flex;align-items:center;justify-content:flex-end;padding:0 5vw;background:linear-gradient(90deg,rgba(9,94,46,0) 0,rgba(9,94,46,0) 72vh,#095E2E 91vh,#05471F 100%),url(assets/ct-header.jpg) left center/auto 100% no-repeat,#05471F;box-shadow:0 .4vh 1.6vh rgba(0,0,0,.2)}
 .lt-hd .dir{display:flex;flex-direction:column;align-items:flex-end;gap:.4vh}
 .lt-hd .cid{color:#fff;font-size:2.6vh;font-weight:800;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 .2vh .8vh rgba(0,0,0,.35)}
@@ -115,7 +115,7 @@ body.playing:not(.mouse){cursor:none}
 .lt-post .lt-painel{background:linear-gradient(125deg,#14294B 0%,#14294B 45%,#0B4A3A 78%,#05471F 100%);padding:3vh 2.6vw}
 .lt-post .post{padding:0;gap:2.6vw}
 .lt-post .post .capa{box-shadow:0 1.4vh 3.6vh rgba(0,0,0,.4);outline:.4vh solid rgba(47,191,91,.9);outline-offset:0}
-.lt-post .post .capa.yt{width:50vw}
+.lt-post .post .capa.yt{width:50vw;height:28.125vw}
 .lt-post .post .capa.ig img{height:60vh;max-width:44vw}
 .lt-post .post .kick{color:#5CF08A;font-weight:800}
 .lt-post .post .tit{color:#fff;font-weight:900}
@@ -123,7 +123,7 @@ body.playing:not(.mouse){cursor:none}
 .lt-post .post .qr .cod{border:.5vh solid #2FBF5B}
 .lt-post .post .qr span{color:#fff;font-weight:700}
 .lt-post .post .qr b{color:#5CF08A}
-.lt-aviso{--k:1;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:safe center;gap:calc(3vh * var(--k));padding:2vh 2vw 2vh 3vw;overflow:hidden;border-left:.8vh solid #2FBF5B}
+.lt-aviso{--k:1;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;gap:calc(3vh * var(--k));padding:2vh 2vw 2vh 3vw;overflow:hidden;border-left:.8vh solid #2FBF5B}
 .lt-aviso .av-tit{color:#fff;font-size:calc(5vw * var(--k));font-weight:900}
 .lt-aviso .av-txt{color:rgba(255,255,255,.92);font-size:calc(3vw * var(--k));font-weight:600}
 .lt-painel .nw.lt-nw{flex:1;padding:0;gap:1.6vh}
@@ -138,7 +138,7 @@ body.playing:not(.mouse){cursor:none}
 .clock .date::first-letter{text-transform:uppercase}
 
 /* ---------- clima (tela própria, tudo em vh para caber em qualquer TV 16:9) ---------- */
-.wx{position:absolute;inset:0;display:grid;grid-template-rows:9vh 1fr 27vh;overflow:hidden;color:#fff;
+.wx{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;grid-template-rows:9vh 1fr 27vh;overflow:hidden;color:#fff;
   background:linear-gradient(135deg,var(--c1) 0%,var(--c2) 55%,var(--c3) 100%)}
 .wx.sol{--c1:#0E7A3C;--c2:#0A6E35;--c3:#03361B;--glow:rgba(255,214,90,.55)}
 .wx.nuvem{--c1:#2B6A4C;--c2:#18513A;--c3:#0B2B1F;--glow:rgba(220,235,230,.30)}
@@ -186,7 +186,7 @@ body.playing:not(.mouse){cursor:none}
 .ngrid.q3{grid-template-columns:1fr 1fr 1fr}
 .nc{min-height:0;display:flex;flex-direction:column;background:rgba(0,0,0,.25);border-radius:2vh;overflow:hidden;box-shadow:0 1vh 3vh rgba(0,0,0,.25)}
 .nc .ph{flex:1;min-height:0;position:relative;background:linear-gradient(135deg,#13914A,#05471F)}
-.nc .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nc .ph img{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover}
 .nc .ph.vazio{display:grid;place-items:center}
 .nc .ph.vazio span{font-size:4vh;font-weight:800;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:.1em}
 .nc .tx{flex:none;padding:2vh 2.4vh 2.2vh;border-top:.6vh solid var(--neon)}
@@ -200,7 +200,7 @@ body.playing:not(.mouse){cursor:none}
 .ngrid.q3 .nc .t{font-size:3.2vh}
 
 /* login */
-#login{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 80% 10%,#13914A 0%,var(--g700) 35%,var(--g900) 70%,var(--g950) 100%)}
+#login{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 80% 10%,#13914A 0%,var(--g700) 35%,var(--g900) 70%,var(--g950) 100%)}
 #login form{width:min(560px,90vw);background:#fff;color:#14202B;border-radius:18px;padding:36px 40px;display:grid;gap:16px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 #login h1{margin:0;font-size:28px;color:var(--g900);text-transform:uppercase}
 #login p{margin:0;color:#5B6776}
@@ -212,7 +212,7 @@ body.playing:not(.mouse){cursor:none}
 #lgMsg{color:#B42318;font-weight:700;min-height:1.2em}
 
 /* escolher a TV */
-#escolha{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 80% 10%,#13914A 0%,var(--g700) 35%,var(--g900) 70%,var(--g950) 100%)}
+#escolha{position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 80% 10%,#13914A 0%,var(--g700) 35%,var(--g900) 70%,var(--g950) 100%)}
 #escolha .box{width:min(900px,92vw);background:#fff;color:#14202B;border-radius:18px;padding:32px 36px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 #escolha h1{margin:0 0 6px;font-size:28px;color:var(--g900);text-transform:uppercase}
 #escolha p{margin:0 0 18px;color:#5B6776}
@@ -249,7 +249,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.25';
+const VERSAO = 'player-1.26';
 const $ = id => document.getElementById(id);
 // TVs SEM login (player-1.14): o banco libera só leitura do que está em exibição (supabase/003).
 // Sem sessão não há nada para vencer de madrugada. Apaga a sessão antiga das TVs, se existir,
@@ -704,7 +704,7 @@ async function manterTelaLigada() {
   if (!v) {
     v = el('video', { id: 'acordada', src: document.createElement('video').canPlayType('video/mp4') ? 'assets/acordada.mp4' : 'assets/acordada.webm', muted: true, loop: true, playsinline: true, autoplay: true, 'aria-hidden': 'true',
       // tela inteira, atrás de tudo e quase transparente: a Samsung ignora vídeos minúsculos
-      style: 'position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;opacity:.01;pointer-events:none;z-index:-1' });
+      style: 'position:fixed;top:0;right:0;bottom:0;left:0;width:100vw;height:100vh;object-fit:cover;opacity:.01;pointer-events:none;z-index:-1' });
     v.muted = true; document.body.prepend(v);
   }
   if (v.paused && !v.dataset.pausada) v.play().catch(() => {});
