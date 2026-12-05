@@ -123,6 +123,11 @@ body.playing:not(.mouse){cursor:none}
 .lt-post .post .qr .cod{border:.5vh solid #2FBF5B}
 .lt-post .post .qr span{color:#fff;font-weight:700}
 .lt-post .post .qr b{color:#5CF08A}
+/* notícias: sem painel único; cada notícia é um quadro azul-marinho separado pelo fundo branco */
+.lt-noticias .lt-painel{background:none;box-shadow:none;padding:0;border-radius:0;overflow:visible}
+.lt-noticias .lt-nw .ngrid{gap:2.4vw}
+.lt-noticias .lt-nw .nc{background:linear-gradient(160deg,#1B3766 0%,#14294B 55%,#0E1E38 100%);border:0;border-radius:2.2vh;box-shadow:0 1.2vh 3vh rgba(14,30,56,.28)}
+.lt-noticias .lt-nw .news-src{color:#14294B;font-size:2.2vh;font-weight:700}
 .lt-aviso{--k:1;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;justify-content:safe center;gap:calc(3vh * var(--k));padding:2vh 2vw 2vh 3vw;overflow:hidden;border-left:.8vh solid #2FBF5B}
 .lt-aviso .av-tit{color:#fff;font-size:calc(5vw * var(--k));font-weight:900}
 .lt-aviso .av-txt{color:rgba(255,255,255,.92);font-size:calc(3vw * var(--k));font-weight:600}
@@ -249,7 +254,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.26';
+const VERSAO = 'player-1.27';
 const $ = id => document.getElementById(id);
 // TVs SEM login (player-1.14): o banco libera só leitura do que está em exibição (supabase/003).
 // Sem sessão não há nada para vencer de madrugada. Apaga a sessão antiga das TVs, se existir,
@@ -606,10 +611,12 @@ async function telaNoticias(m) {
     el('div', { class: 'ph' + (it.imagem ? '' : ' vazio') }, it.imagem ? el('img', { src: it.imagem, alt: '', referrerpolicy: 'no-referrer', onerror: null }) : el('span', null, tema)),
     el('div', { class: 'tx' }, el('div', { class: 't' }, it.titulo), el('div', { class: 'm' }, it.fonte, it.data ? el('b', null, ' · ' + quando(it.data)) : null))));
   cards.forEach(c => { const im = c.querySelector('img'); if (im) im.addEventListener('error', () => { im.parentNode.classList.add('vazio'); im.replaceWith(el('span', null, tema)); }); });
-  return ltFrame('Notícias · ' + tema,
+  const tela = ltFrame('Notícias · ' + tema,
     el('div', { class: 'nw lt-nw' },
       el('div', { class: 'ngrid q' + sel.length }, cards),
       hora ? el('div', { class: 'news-src' }, 'Fonte: ' + (fonte === 'esportes' ? 'ge.globo.com' : 'g1.globo.com') + ' · atualizado às ' + hora) : null));
+  tela.classList.add('lt-noticias'); // cada notícia em seu próprio quadro azul, com branco entre eles
+  return tela;
 }
 function telaOcioso() {
   const now = new Date();
