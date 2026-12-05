@@ -7,11 +7,11 @@ Guia completo para humanos (links, contas, TV, próximos passos): `docs/CONTINUA
 - Site estático no **GitHub Pages** (repo público `dp4-hue/ctprice-tv`), publicado por `.github/workflows/publicar.yml` a cada push na `main` e a cada 30 min (cron).
   - O workflow copia `*.html`, `assets/`, `js/` para `_site`, grava `versao.json` com o `GITHUB_SHA`, troca `__BUILD__` em `tv.html` e roda `scripts/buscar-noticias.mjs` → `noticias.json` (RSS do g1 não tem CORS).
 - **Supabase** (projeto `rrckjppinswghlwvavvj`): Postgres + RLS, Storage bucket privado `midias` (50 MB; png/jpeg/gif/webp/mp4/webm), Auth e-mail/senha, Realtime (`programacao`, `midias`, `config`, `tv_grupos`).
-  - SQL em `supabase/` (001, 002 e 003 aplicados). Mudanças novas: arquivo `004_…sql`, e o usuário roda no SQL Editor.
+  - SQL em `supabase/` (001 a 004). Mudanças novas: arquivo `005_…sql`, e o usuário roda no SQL Editor.
   - `003_tvs_sem_login.sql`: papel `anon` lê só o que está em exibição (tvs id/nome/local/ativo, tv_grupos, config, programação ativa, mídias e arquivos dela) e chama `tv_ping`. Nada de escrita sem login.
   - Papéis em `perfis.papel`: `admin`, `editor`, `tv`. Funções: `meu_papel()`, `minha_tv_id()`, `meus_grupos()`, `tv_ping(p_tv_id, p_info)`.
   - Trigger `criar_exibicao_padrao`: toda mídia nova ganha uma linha em `programacao` com duração/validade padrão de `config` (regra de negócio importante para integrações).
-  - `integracoes` existe para ferramentas externas postarem imagens; a função de recebimento ainda não foi feita.
+  - `004_integracao_imagens.sql`: ferramentas externas disparam imagens com um token (`integracao_criar(nome)` gera, só o hash fica salvo). Fluxo anon: `integracao_iniciar(token, formato)` → upload em `midias/<caminho>` (policy só aceita caminho autorizado, 30 min, uso único) → `integracao_publicar(token, caminho, titulo, destino, duracao, validade, inicio)`. Destino: `todas`, `grupo:NOME`, `tv:NOME` ou nome. Guia para a ferramenta: `docs/INTEGRACAO_IMAGENS.txt`.
 - supabase-js UMD `@supabase/supabase-js@2.45.4` (jsdelivr). Chave publicável em `js/config.js`.
 
 ## Páginas
