@@ -254,7 +254,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.27';
+const VERSAO = 'player-1.28';
 const $ = id => document.getElementById(id);
 // TVs SEM login (player-1.14): o banco libera só leitura do que está em exibição (supabase/003).
 // Sem sessão não há nada para vencer de madrugada. Apaga a sessão antiga das TVs, se existir,
@@ -315,24 +315,34 @@ async function fileUrl(path) {
   }
   return (S.urls[path] = URL.createObjectURL(blob));
 }
-// vídeos tocam direto do servidor (streaming): baixar tudo para a memória derrubava a TV LG
-async function videoUrl(path) {
-  const c = S.vurls[path];
-  if (c && c.ate > Date.now()) return c.url;
+// Vídeos: cada TV baixa cada vídeo UMA vez e guarda no aparelho (IndexedDB).
+// Tocar direto do servidor toda vez gastou 120 GB de tráfego no Supabase em 2 dias (plano gratuito = 5 GB/mês).
+// Para não pesar na memória da LG: baixa um por vez, em segundo plano, e cria o link local só na hora de tocar.
+const baixandoVideo = new Set(), videoSemEspaco = new Set();
+async function guardarVideo(path) {
+  if (!path || baixandoVideo.has(path) || videoSemEspaco.has(path)) return;
+  if (await idb.get(path)) return;
+  baixandoVideo.add(path);
   try {
-    const { data, error } = await sb.storage.from('midias').createSignedUrl(path, 6 * 3600);
+    const { data, error } = await sb.storage.from('midias').download(path);
+    if (error || !data) throw error || new Error('download vazio');
+    await idb.put(path, data);
+    if (!(await idb.get(path))) { videoSemEspaco.add(path); logErro('sem espaço para guardar vídeo ' + path.slice(-12)); }
+  } catch (e) { logErro('baixar vídeo: ' + (e?.message || e)); }
+  finally { baixandoVideo.delete(path); }
+}
+async function videoUrl(path) {
+  const blob = await idb.get(path);
+  if (blob) return { url: URL.createObjectURL(blob), temp: true };       // cópia guardada: zero tráfego
+  // ainda não guardado: toca pelo servidor desta vez e guarda logo depois
+  try {
+    const { data, error } = await sb.storage.from('midias').createSignedUrl(path, 3600);
     if (error || !data?.signedUrl) throw error || new Error('sem link');
-    S.vurls[path] = { url: data.signedUrl, ate: Date.now() + 5 * 3600e3 };
-    return data.signedUrl;
-  } catch (e) {
-    logErro('link do vídeo: ' + (e?.message || e));
-    const blob = await idb.get(path); // sem internet: usa a cópia guardada, se houver
-    return blob ? (S.urls[path] = S.urls[path] || URL.createObjectURL(blob)) : null;
-  }
+    return { url: data.signedUrl, temp: false, guardar: true };
+  } catch (e) { logErro('link do vídeo: ' + (e?.message || e)); return null; }
 }
 async function limparCache() {
-  // vídeos não ficam mais guardados no aparelho (libera espaço e memória)
-  const usados = new Set(Object.values(S.midias).filter(m => m.tipo !== 'video').map(m => m.arquivo_path).filter(Boolean));
+  const usados = new Set(Object.values(S.midias).map(m => m.arquivo_path).filter(Boolean));
   for (const k of await idb.keys()) if (!usados.has(k)) { await idb.del(k); if (S.urls[k]) { URL.revokeObjectURL(S.urls[k]); delete S.urls[k]; } }
 }
 
@@ -359,6 +369,9 @@ async function carregar() {
     lsSet(LS_KEY, { tvId: S.tvId, tv: S.tv, config: S.config, prog: S.prog, midias: S.midias, em: Date.now() });
     // pré-carrega os arquivos para funcionar sem internet
     for (const m of Object.values(S.midias)) if (m.arquivo_path && m.tipo !== 'video') await fileUrl(m.arquivo_path);
+    // vídeos: um por vez, em segundo plano (não trava a troca de telas)
+    const vids = Object.values(S.midias).filter(m => m.tipo === 'video' && m.arquivo_path).map(m => m.arquivo_path);
+    (async () => { for (const pth of vids) await guardarVideo(pth); })();
     limparCache();
     if (S.tv) { const st = $('status').textContent; status(st.startsWith('Carregando') ? VERSAO : (st === VERSAO ? VERSAO : '')); }
   } catch (e) {
@@ -648,7 +661,8 @@ async function exibir(p) {
     await sleep(dur); return true;
   }
   if (m.tipo === 'video') {
-    const url = await videoUrl(m.arquivo_path); if (!url) { logErro('sem vídeo: ' + m.titulo); return false; }
+    const fonte = await videoUrl(m.arquivo_path); if (!fonte) { logErro('sem vídeo: ' + m.titulo); return false; }
+    const url = fonte.url;
     // TVs LG/Samsung só têm UM decodificador de vídeo: solta o vídeo "acordada" ANTES de criar o vídeo real
     await acordada(false);
     const v = el('video', { class: 'main', src: url, playsinline: true, preload: 'auto' });
@@ -662,7 +676,11 @@ async function exibir(p) {
       const falhou = await Promise.race([new Promise(r => { v.onended = () => r(false); v.onerror = () => r(true); }), sleep(limite).then(() => false)]);
       if (falhou) logErro('erro no vídeo: ' + m.titulo + (v.error ? ' cód ' + v.error.code : ''));
       return true;
-    } finally { soltarVideo(v); acordada(true); }
+    } finally {
+      soltarVideo(v); acordada(true);
+      if (fonte.temp) setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (fonte.guardar) guardarVideo(m.arquivo_path);
+    }
   }
   if (m.tipo === 'aviso') { trocar(m.conteudo?.link ? await telaPost(m) : telaAviso(m)); await sleep(dur); return true; }
   if (m.tipo === 'relogio') { trocar(telaRelogio()); await sleep(dur); return true; }
