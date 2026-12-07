@@ -1,0 +1,148 @@
+=====================================================================
+CT PRICE TV — PASSAR O PROJETO INTEIRO PARA A CONTA DO MARCELO
+(GitHub + Supabase + Central) — guia para colar na conversa do Claude
+=====================================================================
+
+O QUE É O PROJETO
+-----------------
+- Site estático no GitHub Pages (repositório atual: dp4-hue/ctprice-tv).
+  Páginas: central.html (gestão, com login), tv.html (player das TVs),
+  player.html e p.html (atalhos que abrem o player sempre na versão nova).
+  Publicação automática pelo workflow .github/workflows/publicar.yml
+  (a cada push na main e a cada 30 min, para atualizar as notícias).
+- Banco, login e arquivos no Supabase (projeto atual: rrckjppinswghlwvavvj).
+  Estrutura criada pelos scripts supabase/001 a 004 (já aplicados no atual).
+- A ÚNICA ligação entre o site e o banco é o arquivo js/config.js
+  (URL do Supabase + chave pública "publishable").
+- Instruções técnicas completas: CLAUDE.md e docs/CONTINUAR.md no repositório.
+
+Há dois caminhos. O CAMINHO A é o recomendado: o Marcelo vira dono de
+tudo, sem perder nada (TVs, grupos, vídeos, imagens, programação, token
+da ferramenta de imagens). O CAMINHO B recomeça do zero.
+
+
+=====================================================================
+CAMINHO A (RECOMENDADO) — TRANSFERIR A PROPRIEDADE
+=====================================================================
+
+A1) GITHUB — transferir o repositório para o Marcelo
+  1. O Marcelo cria (ou usa) a conta dele no GitHub. Opcional e melhor:
+     criar uma ORGANIZAÇÃO gratuita, ex.: "ctprice", com o Marcelo como
+     dono. Assim o endereço não depende de uma pessoa:
+       https://ctprice.github.io/ctprice-tv/
+  2. Na conta atual (dp4-hue): repositório ctprice-tv > Settings >
+     General > Danger Zone > "Transfer ownership" > digitar o usuário
+     do Marcelo (ou a organização) > confirmar.
+  3. O Marcelo aceita a transferência (chega por e-mail).
+  4. No repositório já transferido: Settings > Pages > Source:
+     "GitHub Actions". Depois: aba Actions > workflow "publicar" >
+     "Run workflow" (ou qualquer commit) para publicar no endereço novo.
+  5. Endereço novo do site:  https://<usuario-ou-org>.github.io/ctprice-tv/
+     - Central: .../central.html
+     - Link das TVs: .../p  (ou .../player.html)
+     O GitHub redireciona o repositório antigo, mas NÃO redireciona o
+     site (Pages): as TVs precisam do link novo (passo A4).
+
+A2) SUPABASE — transferir o projeto para a organização do Marcelo
+  (O endereço e as chaves do banco NÃO mudam: não precisa mexer em
+   js/config.js nem no token da ferramenta de imagens.)
+  1. O Marcelo cria conta no Supabase (supabase.com) com o e-mail dele e
+     cria uma ORGANIZAÇÃO dele. Plano: Pro (US$ 25/mês) se a CT Price
+     decidiu pelo pago.
+  2. O Marcelo convida o e-mail dp4@ctpricems.com.br como "Owner" na
+     organização dele (Organization settings > Team > Invite).
+     O dp4 aceita o convite. (É temporário: só para poder transferir.)
+  3. Na conta dp4: projeto ctprice-tv > Project Settings > General >
+     "Transfer project" > escolher a organização do Marcelo > confirmar.
+     O projeto continua no ar, sem perder dados.
+  4. Depois de conferir que tudo funciona, o Marcelo pode remover o dp4
+     da organização dele, e a organização antiga "CT Price" do dp4 pode
+     ser apagada (fica vazia).
+
+A3) CENTRAL — Marcelo como administrador
+  1. Se o Marcelo ainda não tem login na Central: Supabase > Authentication
+     > Users > "Add user" > e-mail marcelo@ctpricems.com.br, senha
+     escolhida e digitada por ele mesmo, marcar "Auto Confirm User".
+  2. SQL Editor > rodar:
+       update public.perfis set papel = 'admin'
+        where email = 'marcelo@ctpricems.com.br';
+  3. Conferir: entrar na Central com o login dele > aba Equipe.
+
+A4) TVs — trocar o link (só se o endereço do GitHub mudou)
+  1. Na Central NOVA (endereço do A1): aba "TVs e grupos" > em cada TV,
+     botão "Copiar" do link próprio (abre direto na TV certa).
+  2. Em cada TV: Fully Kiosk > Settings > Start URL = o link copiado
+     (ou o curto .../p e escolher o nome da TV na tela "Qual é esta TV?").
+     O navegador da TV trata o endereço novo como outro site, então a TV
+     pergunta o nome uma vez e baixa os vídeos de novo uma vez.
+  3. Na Central: conferir que cada TV aparece "online" com a versão do
+     player no canto.
+
+A5) Atualizar os textos com o endereço novo
+  - README.md, docs/CONTINUAR.md, docs/INTEGRACAO_IMAGENS.txt e CLAUDE.md
+    citam https://dp4-hue.github.io/ctprice-tv/ e "dp4-hue/ctprice-tv":
+    trocar pelo endereço novo e fazer commit.
+  - A ferramenta de imagens continua funcionando (o banco é o mesmo).
+
+
+=====================================================================
+CAMINHO B — CRIAR TUDO DO ZERO NA CONTA DO MARCELO
+=====================================================================
+(Use só se o Caminho A não for possível. Conteúdo, TVs, grupos e token
+ precisam ser refeitos; as TVs ficam com link novo.)
+
+B1) SUPABASE NOVO
+  1. Conta/organização do Marcelo > New project (região São Paulo,
+     sa-east-1). Guardar a senha do banco com ele (não colocar no código).
+  2. SQL Editor: rodar, NESTA ORDEM, o conteúdo dos arquivos do
+     repositório: supabase/001_estrutura.sql, 002_login_unico_tvs.sql,
+     003_tvs_sem_login.sql, 004_integracao_imagens.sql.
+     (O 001 cria tabelas, regras de acesso, o bucket privado "midias"
+      e o tempo real.)
+  3. Authentication > Users > Add user (marcelo@ctpricems.com.br, senha
+     digitada por ele, Auto Confirm) e depois:
+       update public.perfis set papel = 'admin'
+        where email = 'marcelo@ctpricems.com.br';
+  4. Project Settings > API Keys: copiar a URL do projeto e a chave
+     PUBLISHABLE (sb_publishable_...). NUNCA usar a secret/service_role
+     no site.
+
+B2) GITHUB NOVO
+  1. Conta (ou organização "ctprice") do Marcelo > New repository >
+     "Import a repository" a partir de https://github.com/dp4-hue/ctprice-tv
+     (ou fork). Repositório PÚBLICO (GitHub Pages grátis).
+  2. Editar js/config.js com a URL e a chave publishable do B1 > commit.
+  3. Settings > Pages > Source: "GitHub Actions"; Actions > "publicar" >
+     Run workflow.
+  4. Site novo: https://<usuario-ou-org>.github.io/ctprice-tv/
+
+B3) REFAZER O CONTEÚDO NA CENTRAL NOVA
+  1. Entrar na Central nova como admin.
+  2. Configurações: tempo padrão e cidade do clima.
+  3. TVs e grupos: recriar os grupos (RECEPÇÃO, TODAS AS INTERNAS) e as
+     TVs (CONTROLADORIA, DIRETORIA TÉCNICA, FISCO - CONTÁBIL,
+     FISCO - CONTÁBIL2, MARCELO, PLANEJAMENTO, RECEPÇÃO, REFEITÓRIO,
+     SALAS DE REUNIÕES, YSABELLA) com os grupos de cada uma.
+  4. Conteúdo: subir de novo imagens e vídeos; recriar avisos, clima,
+     relógio, notícias e posts; ajustar a ordem na Programação.
+  5. Equipe: cadastrar os demais usuários.
+
+B4) TVs e FERRAMENTA DE IMAGENS
+  1. TVs: trocar o Start URL pelo link novo (igual ao passo A4).
+  2. Ferramenta de imagens: no SQL Editor novo rodar
+       select public.integracao_criar('ferramenta-marcelo');
+     e atualizar o arquivo de instruções da ferramenta com a URL nova,
+     a chave publishable nova e o token novo.
+  3. Atualizar README.md, docs/*, CLAUDE.md com os endereços novos.
+
+B5) DESLIGAR O ANTIGO (só depois de tudo funcionando)
+  - Pausar/apagar o projeto antigo no Supabase do dp4 e arquivar o
+    repositório dp4-hue/ctprice-tv.
+
+
+REGRAS QUE VALEM SEMPRE
+-----------------------
+- Senhas: cada pessoa digita a sua; nunca colar senha, chave secret ou
+  service_role em conversa, código ou e-mail.
+- O repositório é público: nada de senhas, tokens, documentos de clientes.
+- Ao mudar o player (tv.html), aumentar const VERSAO = 'player-1.x'.
