@@ -254,7 +254,7 @@ body.playing:not(.mouse){cursor:none}
 <script>
 (() => {
 'use strict';
-const VERSAO = 'player-1.28';
+const VERSAO = 'player-1.29';
 const $ = id => document.getElementById(id);
 // TVs SEM login (player-1.14): o banco libera só leitura do que está em exibição (supabase/003).
 // Sem sessão não há nada para vencer de madrugada. Apaga a sessão antiga das TVs, se existir,
@@ -318,8 +318,13 @@ async function fileUrl(path) {
 // Vídeos: cada TV baixa cada vídeo UMA vez e guarda no aparelho (IndexedDB).
 // Tocar direto do servidor toda vez gastou 120 GB de tráfego no Supabase em 2 dias (plano gratuito = 5 GB/mês).
 // Para não pesar na memória da LG: baixa um por vez, em segundo plano, e cria o link local só na hora de tocar.
+// LG (webOS/NetCast): o navegador NÃO toca vídeo guardado no aparelho (link blob: dá NotSupportedError cód 4).
+// Nelas o vídeo toca sempre pelo servidor, e o link assinado é reaproveitado por 50 min para o navegador poder usar a própria cópia.
+const TV_LG = /NetCast|Web0S|webOS/i.test(navigator.userAgent);
+const linksVideo = {};
 const baixandoVideo = new Set(), videoSemEspaco = new Set();
 async function guardarVideo(path) {
+  if (TV_LG) return;
   if (!path || baixandoVideo.has(path) || videoSemEspaco.has(path)) return;
   if (await idb.get(path)) return;
   baixandoVideo.add(path);
@@ -332,6 +337,16 @@ async function guardarVideo(path) {
   finally { baixandoVideo.delete(path); }
 }
 async function videoUrl(path) {
+  if (TV_LG) {
+    const c = linksVideo[path];
+    if (c && c.ate > Date.now()) return { url: c.url, temp: false };
+    try {
+      const { data, error } = await sb.storage.from('midias').createSignedUrl(path, 3600);
+      if (error || !data?.signedUrl) throw error || new Error('sem link');
+      linksVideo[path] = { url: data.signedUrl, ate: Date.now() + 50 * 60e3 };
+      return { url: data.signedUrl, temp: false };
+    } catch (e) { logErro('link do vídeo: ' + (e?.message || e)); return null; }
+  }
   const blob = await idb.get(path);
   if (blob) return { url: URL.createObjectURL(blob), temp: true };       // cópia guardada: zero tráfego
   // ainda não guardado: toca pelo servidor desta vez e guarda logo depois
