@@ -61,8 +61,6 @@ textarea.ct-input{min-height:96px;resize:vertical}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Programação</button>
   <button class="ct-tab" role="tab" id="tb-tvs" data-tab="tvs" aria-controls="tab-tvs" aria-selected="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>TVs e grupos</button>
-  <button class="ct-tab adm" role="tab" id="tb-equipe" data-tab="equipe" aria-controls="tab-equipe" aria-selected="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg>Equipe</button>
   <button class="ct-tab adm" role="tab" id="tb-config" data-tab="config" aria-controls="tab-config" aria-selected="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Configurações</button>
   <div class="who"><span id="whoName"></span><button type="button" id="btnSair">Sair</button></div>
@@ -75,7 +73,7 @@ textarea.ct-input{min-height:96px;resize:vertical}
     <article class="ct-card login">
       <div class="ct-card-head">
         <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
-        <div><h2 class="ct-card-title">Central das TVs</h2><p class="ct-card-sub">Entre com o seu usuário da equipe.</p></div>
+        <div><h2 class="ct-card-title">Central das TVs</h2><p class="ct-card-sub">Use o e-mail e a senha cadastrados no BI CT Price › Login e Senha › Mídia CT Price.</p></div>
       </div>
       <form id="formLogin">
         <div class="ct-fields" style="grid-template-columns:1fr">
@@ -246,19 +244,6 @@ textarea.ct-input{min-height:96px;resize:vertical}
     </article>
   </section>
 
-  <!-- ================= EQUIPE ================= -->
-  <section class="ct-grid" id="tab-equipe" role="tabpanel" aria-labelledby="tb-equipe" hidden>
-    <article class="ct-card span2">
-      <div class="ct-card-head">
-        <span class="ct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/></svg></span>
-        <div><h2 class="ct-card-title">Usuários e papéis</h2><p class="ct-card-sub">Admin gerencia tudo · Editor sobe e agenda conteúdo · TV só exibe.</p></div>
-      </div>
-      <div class="ct-table-wrap"><table class="ct-table"><thead><tr><th>E-mail</th><th>Nome</th><th>Papel</th><th>Criado em</th></tr></thead><tbody id="eqBody"></tbody></table></div>
-      <div id="eqMsg" class="msg"></div>
-      <div class="ct-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Para incluir alguém: crie o usuário no Supabase (Autenticação → Usuários → Adicionar usuário). Ele aparece aqui sem acesso; escolha o papel.</span></div>
-    </article>
-  </section>
-
   <!-- ================= CONFIGURAÇÕES ================= -->
   <section class="ct-grid" id="tab-config" role="tabpanel" aria-labelledby="tb-config" hidden>
     <article class="ct-card">
@@ -389,7 +374,7 @@ async function loadThumbs() {
   const { data } = await sb.storage.from('midias').createSignedUrls(paths, 3600);
   (data || []).forEach(d => { if (d.signedUrl) S.thumbs[d.path] = d.signedUrl; });
 }
-function renderAll() { fillDestinos(); renderLib(); renderProg(); renderTvs(); renderGrupos(); renderEquipe(); renderConfig(); }
+function renderAll() { fillDestinos(); renderLib(); renderProg(); renderTvs(); renderGrupos(); renderConfig(); }
 
 // ---------- CONTEÚDO ----------
 function videoDuration(file) {
@@ -830,28 +815,6 @@ $('grAdd').addEventListener('click', async () => {
   $('grNome').value = ''; await loadAll();
 });
 
-// ---------- EQUIPE ----------
-function renderEquipe() {
-  const body = $('eqBody'); body.replaceChildren();
-  for (const p of S.perfis) {
-    const sel = el('select', { class: 'ct-select', style: 'min-height:38px;padding:4px 36px 4px 10px' },
-      el('option', { value: '' }, 'Sem acesso'), el('option', { value: 'editor' }, 'Editor'), el('option', { value: 'admin' }, 'Admin'), el('option', { value: 'tv' }, 'TV'));
-    sel.value = p.papel || '';
-    if (p.id === S.me.id) sel.disabled = true;
-    sel.addEventListener('change', async () => {
-      const { error } = await sb.from('perfis').update({ papel: sel.value || null }).eq('id', p.id);
-      if (error) { msg('eqMsg', errText(error), 'erro'); sel.value = p.papel || ''; return; }
-      p.papel = sel.value || null; msg('eqMsg', 'Papel de ' + p.email + ' atualizado.');
-    });
-    const nome = el('input', { class: 'ct-input', value: p.nome || '', style: 'min-height:38px;padding:4px 10px' });
-    nome.addEventListener('change', async () => {
-      const { error } = await sb.from('perfis').update({ nome: nome.value.trim() || null }).eq('id', p.id);
-      if (error) msg('eqMsg', errText(error), 'erro'); else msg('eqMsg', 'Nome atualizado.');
-    });
-    body.append(el('tr', null, el('td', null, p.email, p.id === S.me.id ? ' (você)' : ''), el('td', null, nome), el('td', null, sel), el('td', null, fmtDia(p.criado_em))));
-  }
-}
-
 // ---------- CONFIGURAÇÕES ----------
 function renderConfig() {
   const c = S.config; if (!c) return;
@@ -891,7 +854,7 @@ async function entrarNaCentral(user) {
   const { data: perfil, error } = await sb.from('perfis').select('*').eq('id', user.id).maybeSingle();
   if (error || !perfil || !['admin','editor'].includes(perfil.papel)) {
     await sb.auth.signOut();
-    msg('lgMsg', perfil?.papel === 'tv' ? 'Este é um login de TV. Use-o no player, não na central.' : 'Seu usuário ainda não tem acesso à central. Peça a um administrador.', 'erro');
+    msg('lgMsg', perfil?.papel === 'tv' ? 'Este é um login de TV. Use-o no player, não na central.' : 'Seu e-mail não está liberado em BI CT Price › Login e Senha › Mídia CT Price.', 'erro');
     return;
   }
   S.perfil = perfil;
@@ -904,9 +867,22 @@ async function entrarNaCentral(user) {
 $('formLogin').addEventListener('submit', async e => {
   e.preventDefault(); msg('lgMsg', '');
   $('btnEntrar').disabled = true;
-  const { data, error } = await sb.auth.signInWithPassword({ email: $('lgEmail').value.trim(), password: $('lgSenha').value });
+  // A senha é conferida no Login e Senha do BI (sincronizado no Supabase); se bater, a conta é preparada e o login segue normal.
+  const email = $('lgEmail').value.trim().toLowerCase(), senha = $('lgSenha').value;
+  const conf = await sb.rpc('login_senha_entrar', { p_email: email, p_senha: senha });
+  const r = conf.error ? 'erro' : conf.data;
+  if (r !== 'ok') {
+    $('btnEntrar').disabled = false;
+    msg('lgMsg', ({
+      sem_acesso: 'Este e-mail não está cadastrado em BI CT Price › Login e Senha › Mídia CT Price. Se acabou de cadastrar, aguarde alguns minutos.',
+      senha: 'Senha incorreta. Use a mesma senha de Login e Senha › Mídia CT Price.',
+      bloqueado: 'Muitas tentativas erradas. Aguarde 15 minutos e tente de novo.'
+    })[r] || 'Não foi possível conferir o login: ' + errText(conf.error || r), 'erro');
+    return;
+  }
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: senha });
   $('btnEntrar').disabled = false;
-  if (error) { msg('lgMsg', error.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos.' : errText(error), 'erro'); return; }
+  if (error) { msg('lgMsg', errText(error), 'erro'); return; }
   $('lgSenha').value = '';
   await entrarNaCentral(data.user);
 });
